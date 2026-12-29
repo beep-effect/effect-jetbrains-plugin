@@ -1,6 +1,7 @@
 package dev.effect.intellij.ui
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.JBSplitter
 import dev.effect.intellij.devtools.*
 import dev.effect.intellij.debug.*
 import javax.swing.tree.DefaultTreeModel
@@ -377,6 +378,30 @@ class RuntimeInspectionTest : BasePlatformTestCase() {
             assertSame(root.getChildAt(count - 1), tree.lastSelectedPathComponent)
             assertFalse(tree.isExpanded(TreePath(collapsed.path)))
         }
+    }
+
+    fun testClientDetailsKeepTheirWidthWhileTheServerIsStopped() {
+        val panel = ClientsTabPanel(project.getService(EffectDevToolsService::class.java)) {}
+        panel.refresh(DevToolsRuntimeState())
+        panel.component.setSize(420, 600)
+        layoutAll(panel.component)
+        val splitter = panel.component.components.filterIsInstance<JBSplitter>().single()
+        // The splitter gives the first side 35%, so the details get well over half of the width.
+        assertTrue("Details are ${splitter.secondComponent.width} px wide", splitter.secondComponent.width > 210)
+    }
+
+    fun testSpanFieldsAreShownOnce() {
+        val details = listOf("traceId" to "trace", "sampled" to "true", "status" to "Started", "attr.order.id" to "A-1")
+        val span = span("s").copy(details = details.map { (key, value) -> RuntimeDetailEntry(key, value) })
+        val text = span.formatSpanDetails().lines()
+        for (key in listOf("spanId", "traceId", "status", "sampled", "attr.order.id")) {
+            assertEquals(key, 1, text.count { it.startsWith("$key: ") })
+        }
+    }
+
+    private fun layoutAll(component: java.awt.Component) {
+        component.doLayout()
+        (component as? java.awt.Container)?.components?.forEach(::layoutAll)
     }
 
     private fun client(id: String) = RuntimeClientSnapshot(id, id, "local", Instant.EPOCH, Instant.EPOCH)
