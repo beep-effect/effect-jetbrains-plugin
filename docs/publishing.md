@@ -41,10 +41,15 @@ version that was uploaded by hand, Marketplace would refuse that second upload a
 workflow off while publishing that one release, and attach the signed ZIP yourself:
 
 ```bash
-gh workflow disable release.yml
-gh release upload <version> build/distributions/effect-jetbrains-plugin-<version>-signed.zip
-gh release edit <version> --draft=false
-# Wait a minute first, because GitHub can start runs with a short delay.
+gh workflow disable release.yml &&
+  gh release upload <version> build/distributions/effect-jetbrains-plugin-<version>-signed.zip &&
+  gh release edit <version> --draft=false
+```
+
+Each step runs only if the one before it worked. Whatever the result, turn the workflow on again afterwards.
+Wait a minute first, because GitHub can start runs with a short delay:
+
+```bash
 gh workflow enable release.yml
 ```
 
