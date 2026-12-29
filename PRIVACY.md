@@ -7,6 +7,8 @@ telemetry with the plugin authors.
 
 The plugin contacts `https://registry.npmjs.org` for package metadata when you select a managed binary mode:
 
+- `WORKSPACE` reads the `@effect/tsgo` version from the project's `node_modules` or `package.json`, then
+  makes the same requests as `PINNED` for that version. Nothing else about the project is sent.
 - `LATEST` requests `@effect/tsgo` metadata to resolve the `latest` dist-tag, then requests metadata and,
   when installation is needed, the archive for the matching platform package.
 - `PINNED` requests metadata and the archive for the configured platform package version when

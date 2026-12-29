@@ -4,7 +4,7 @@
 - Build one Kotlin-based JetBrains plugin under the root package `dev.effect.intellij`.
 - Target WebStorm and IntelliJ IDEA Ultimate on `2025.3.x`; treat `2025.2.2` only as the earliest acceptable bootstrap floor.
 - Launch `@effect/tsgo` directly with `--lsp --stdio`.
-- Support three binary modes: latest, pinned, and manual path.
+- Support four binary modes: workspace, latest, pinned, and manual path.
 - Keep all user-visible feature settings project-scoped.
 - Use one `Effect Dev Tools` tool window for runtime and later debugger surfaces.
 - Use the LSP widget as the only status-bar surface.
@@ -46,7 +46,7 @@ Project services:
 
 ### Project settings contract
 `EffectProjectSettings`
-- `binaryMode`: `LATEST | PINNED | MANUAL`
+- `binaryMode`: `WORKSPACE | LATEST | PINNED | MANUAL`
 - `pinnedVersion`
 - `manualBinaryPath`
 - `extraEnv`

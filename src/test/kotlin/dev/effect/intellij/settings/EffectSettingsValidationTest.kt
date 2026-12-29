@@ -5,6 +5,7 @@ import com.intellij.openapi.util.SystemInfo
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.JBSplitter
+import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import dev.effect.intellij.core.EffectJson
 import java.awt.Component
@@ -397,6 +398,68 @@ class EffectSettingsValidationTest : BasePlatformTestCase() {
             configurable.apply()
             assertFalse(configurable.isModified)
         } finally { configurable.disposeUIResources() }
+    }
+
+    fun testWorkspaceModeNeedsNoVersionAndPersists() {
+        val service = EffectProjectSettingsService.getInstance(project)
+        service.updateSettings(EffectProjectSettings(binaryMode = EffectBinaryMode.WORKSPACE))
+
+        assertEquals(emptyList<SettingProblem>(), service.validate())
+        assertEquals("WORKSPACE", service.state.binaryMode)
+        assertEquals(EffectBinaryMode.WORKSPACE, service.currentSettings().binaryMode)
+    }
+
+    fun testVersionHintNamesTheWorkspaceVersionAndFlagsAStalePin() {
+        val source = java.nio.file.Path.of(requireNotNull(project.basePath)).resolve("node_modules/@effect/tsgo/package.json")
+        withDiscoveredUi(listOf(DetectedTsgoVersion("0.80.0", "@effect/tsgo", source)), null) { ui ->
+            fun hints() = collectComponents(ui.panel).filterIsInstance<JLabel>().filter { it.isVisible }.mapNotNull(JLabel::getText)
+
+            ui.reset(EffectProjectSettings(binaryMode = EffectBinaryMode.WORKSPACE))
+            val location = java.nio.file.Path.of("node_modules", "@effect", "tsgo")
+            assertTrue(hints().toString(), hints().contains("Uses 0.80.0 from $location."))
+
+            ui.reset(EffectProjectSettings(binaryMode = EffectBinaryMode.PINNED, pinnedVersion = "0.74.1"))
+            val stale = "This workspace uses 0.80.0. WORKSPACE mode follows it."
+            assertTrue(hints().toString(), hints().contains(stale))
+
+            val versionBox = collectComponents(ui.panel).filterIsInstance<ComboBox<*>>().first { it.isEditable }
+            versionBox.editor.item = "0.80.0"
+            assertFalse(hints().toString(), hints().contains(stale))
+        }
+    }
+
+    fun testLongPathsDoNotWidenThePage() {
+        fun width(directory: String): Int {
+            var width = 0
+            val source = java.nio.file.Path.of("/$directory/node_modules/@effect/tsgo/package.json")
+            withDiscoveredUi(listOf(DetectedTsgoVersion("0.80.0", "@effect/tsgo", source)), "/$directory/typescript") { ui ->
+                ui.reset(EffectProjectSettings(binaryMode = EffectBinaryMode.PINNED, pinnedVersion = "0.80.0"))
+                // Lay the page out wide first: it must still fit when the dialog gets narrower.
+                ui.panel.setSize(JBUI.scale(1200), JBUI.scale(800))
+                repeat(3) { collectComponents(ui.panel).forEach(Component::doLayout) }
+                width = (ui.panel as JScrollPane).viewport.view.preferredSize.width
+            }
+            return width
+        }
+
+        val narrow = width("a")
+        assertEquals(narrow, width("a-long-directory-name/".repeat(20) + "a"))
+        assertTrue("The page must fit the Settings dialog, but asks for $narrow", narrow <= JBUI.scale(640))
+    }
+
+    private fun withDiscoveredUi(
+        versions: List<DetectedTsgoVersion>,
+        typeScriptDirectory: String?,
+        check: (EffectProjectSettingsComponent) -> Unit,
+    ) {
+        val ui = EffectProjectSettingsComponent(project, discoverVersions = { versions }, discoverTypeScript = {
+            dev.effect.intellij.typescript.EffectWebStormTypeScriptService.CurrentState(typeScriptDirectory, typeScriptDirectory != null, emptyList())
+        })
+        try {
+            val status = collectComponents(ui.panel).filterIsInstance<JLabel>().first { it.text == "Looking for tsrs…" }
+            com.intellij.testFramework.PlatformTestUtil.waitWithEventsDispatching("Discovery", { status.text != "Looking for tsrs…" }, 20)
+            check(ui)
+        } finally { ui.dispose() }
     }
 
     fun testPinnedPackageChooserCancelPreservesTypedVersion() = checkPackageChooserPreservesVersion(false)

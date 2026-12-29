@@ -79,12 +79,15 @@ class EffectBinaryService {
                 )
             }
 
+            EffectBinaryMode.WORKSPACE,
             EffectBinaryMode.LATEST,
             EffectBinaryMode.PINNED,
             -> cacheLifecycleLock.readLock().withCancellableLock {
                 status.markResolvingBinary("Resolving @effect/tsgo")
                 val platform = currentPlatformPackage()
                 val version = when (settings.binaryMode) {
+                    EffectBinaryMode.WORKSPACE -> resolveWorkspaceVersion(project)
+
                     EffectBinaryMode.LATEST -> {
                         status.markCheckingForUpdate("Checking latest @effect/tsgo version")
                         resolveLatestVersion()
@@ -188,6 +191,18 @@ class EffectBinaryService {
         } else {
             EffectFileUtil.systemCacheDir(EffectPluginConstants.DEFAULT_BINARY_CACHE_DIR)
         }
+    }
+
+    /** Read again for each server start, so a restart picks up a dependency upgrade without a settings change. */
+    private fun resolveWorkspaceVersion(project: Project): String {
+        val root = project.basePath?.takeIf(String::isNotBlank)?.let { Path.of(it) }
+            ?: throw EffectBinaryException("Workspace mode needs a project directory.")
+        return EffectWorkspaceTsgoDetector.detect(root).firstOrNull()?.version
+            ?: throw EffectBinaryException(
+                "Workspace mode found no @effect/tsgo package in the node_modules of $root or its parent " +
+                    "directories, and no exact @effect/tsgo version in its package.json. Install @effect/tsgo " +
+                    "in the workspace, or choose another binary mode.",
+            )
     }
 
     private fun resolveLatestVersion(): String {

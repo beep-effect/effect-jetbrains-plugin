@@ -12,8 +12,8 @@ data class DetectedTsgoVersion(
 )
 
 /**
- * Finds the `@effect/tsgo` versions a workspace already depends on, so `PINNED` mode can default
- * to the release the project's CLI and `tsc -b` use instead of asking for a hand-typed string.
+ * Finds the `@effect/tsgo` versions a workspace already depends on, so `WORKSPACE` mode can follow,
+ * and `PINNED` mode can default to, the release the project's CLI and `tsc -b` use.
  *
  * Detection reads package manifests only: `node_modules/@effect/tsgo` and the platform packages
  * (`@effect/tsgo-<os>-<arch>`) in every ancestor `node_modules`, nearest first, plus an exact

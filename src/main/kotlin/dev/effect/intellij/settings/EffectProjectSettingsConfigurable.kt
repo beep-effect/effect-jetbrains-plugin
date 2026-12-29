@@ -12,6 +12,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.TextBrowseFolderListener
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
@@ -25,12 +26,15 @@ import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.ide.DataManager
 import com.intellij.openapi.options.ex.Settings
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import dev.effect.intellij.typescript.EffectWebStormTypeScriptService
+import java.awt.Dimension
 import java.nio.file.Path
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JComponent
 import javax.swing.JCheckBox
 import javax.swing.JSpinner
+import javax.swing.JSeparator
 import javax.swing.ScrollPaneConstants
 import javax.swing.SpinnerNumberModel
 import javax.swing.event.DocumentEvent
@@ -100,6 +104,7 @@ internal class EffectProjectSettingsComponent(
     private val binaryMode = ComboBox(EffectBinaryMode.entries.toTypedArray())
     private val pinnedVersion = ComboBox<PinnedVersionItem>().apply {
         isEditable = true
+        setMinimumAndPreferredWidth(JBUI.scale(PINNED_VERSION_WIDTH))
         renderer = textListCellRenderer("") { item: PinnedVersionItem -> item.label }
     }
     private val manualBinaryPath = TextFieldWithBrowseButton()
@@ -122,14 +127,17 @@ internal class EffectProjectSettingsComponent(
         wrapStyleWord = true
     }
     private val spanStackIgnoreList = JBTextArea(4, 40)
-    private val validationLabel = JBLabel()
-    private val webStormTypeScriptStatus = JBLabel()
+    private val validationLabel = ClippedLabel()
+    private val webStormTypeScriptStatus = ClippedLabel()
+    private val binaryVersionHint = ClippedLabel()
 
     private lateinit var pinnedVersionRow: Row
+    private lateinit var binaryVersionHintRow: Row
     private lateinit var manualBinaryPathRow: Row
 
     private var resetting = false
     private var detectedVersions: List<DetectedTsgoVersion> = emptyList()
+    private var versionsDiscovered = false
     private var disposed = false
     private var discoveryGeneration = 0
     private var discoveryTask: java.util.concurrent.Future<*>? = null
@@ -160,6 +168,9 @@ internal class EffectProjectSettingsComponent(
             lspMermaidProvider,
             lspLayerGraphFollowDepth,
         ).forEach { field -> field.document.addDocumentListener(clearProblemsListener) }
+        (pinnedVersion.editor.editorComponent as? JTextComponent)?.document?.addDocumentListener(object : DocumentAdapter() {
+            override fun textChanged(event: DocumentEvent) = updateBinaryVersionHint()
+        })
         updateDetectedVersionItems()
         updateBinaryFieldState()
         clearProblems()
@@ -202,10 +213,12 @@ internal class EffectProjectSettingsComponent(
             ApplicationManager.getApplication().invokeLater({
                 if (disposed || project.isDisposed || generation != discoveryGeneration) return@invokeLater
                 detectedVersions = versions
+                versionsDiscovered = true
                 updateDetectedVersionItems()
                 if (defaultPinnedWhenDiscovered && binaryMode.selectedItem == EffectBinaryMode.PINNED && pinnedVersionText().isBlank()) {
                     detectedVersions.firstOrNull()?.let { setPinnedVersionText(it.version) }
                 }
+                updateBinaryVersionHint()
                 webStormTypeScriptStatus.text = when {
                     state == null -> "WebStorm's TypeScript settings are unavailable in this IDE."
                     state.usesTsrs -> "WebStorm TypeScript uses tsrs: ${state.serviceDirectory}"
@@ -221,13 +234,21 @@ internal class EffectProjectSettingsComponent(
             group("Binary") {
                 row("Binary mode") {
                     cell(binaryMode)
-                        .comment("LATEST and PINNED contact the npm registry and download executable packages. See PRIVACY.md.")
+                        .comment(
+                            "WORKSPACE follows the @effect/tsgo version installed in this project. WORKSPACE, LATEST " +
+                                "and PINNED contact the npm registry and download executable packages. See PRIVACY.md.",
+                        )
                 }
                 pinnedVersionRow = row("Pinned version") {
                     cell(pinnedVersion)
                         .align(AlignX.FILL)
                         .resizableColumn()
                     button("Select Pinned Package…") { choosePinnedVersionFromPackage() }
+                }
+                binaryVersionHintRow = row("") {
+                    cell(binaryVersionHint)
+                        .align(AlignX.FILL)
+                        .resizableColumn()
                 }
                 manualBinaryPathRow = row("Manual binary path") {
                     cell(manualBinaryPath)
@@ -248,6 +269,8 @@ internal class EffectProjectSettingsComponent(
                 }
                 row {
                     cell(webStormTypeScriptStatus)
+                        .align(AlignX.FILL)
+                        .resizableColumn()
                 }
             }
 
@@ -341,6 +364,9 @@ internal class EffectProjectSettingsComponent(
                     .resizableColumn()
             }
         }
+
+        // A separator reports its current width as its minimum, so the page would never get narrower again.
+        UIUtil.uiTraverser(content).filter(JSeparator::class.java).forEach { it.minimumSize = Dimension(0, 0) }
 
         return JBScrollPane(
             content,
@@ -439,7 +465,44 @@ internal class EffectProjectSettingsComponent(
             defaultPinnedWhenDiscovered = true
             detectedVersions.firstOrNull()?.let { detected -> setPinnedVersionText(detected.version) }
         }
+        updateBinaryVersionHint()
     }
+
+    /** Names the release `WORKSPACE` will run, or the workspace release a `PINNED` version differs from. */
+    private fun updateBinaryVersionHint() {
+        val workspace = detectedVersions.firstOrNull()
+        val pinned = pinnedVersionText()
+        val hint = when (binaryMode.selectedItem) {
+            EffectBinaryMode.WORKSPACE -> when {
+                workspace != null -> "Uses ${workspace.version} from ${displayLocation(workspace)}."
+                versionsDiscovered -> "No installed or exact @effect/tsgo version was found in this workspace."
+                else -> "Looking for @effect/tsgo…"
+            }
+            EffectBinaryMode.PINNED ->
+                if (workspace == null || pinned.isBlank() || detectedVersions.any { it.version == pinned }) {
+                    ""
+                } else {
+                    "This workspace uses ${workspace.version}. WORKSPACE mode follows it."
+                }
+            else -> ""
+        }
+        binaryVersionHint.text = hint
+        binaryVersionHintRow.visible(hint.isNotEmpty())
+    }
+
+    /** Relative to the project where possible: absolute paths made the picker wider than the page. */
+    private fun displayLocation(detected: DetectedTsgoVersion): String {
+        val location = detected.source.parent ?: detected.source
+        val root = project.basePath?.takeIf(String::isNotBlank)?.let { Path.of(it).toAbsolutePath().normalize() }
+        return when {
+            root == null || !location.startsWith(root) -> FileUtil.getLocationRelativeToUserHome(location.toString())
+            location == root -> "package.json"
+            else -> root.relativize(location).toString()
+        }
+    }
+
+    private fun pinnedVersionItem(detected: DetectedTsgoVersion): PinnedVersionItem =
+        PinnedVersionItem.Detected(detected, displayLocation(detected))
 
     /** The exact version typed or picked; detected entries never leak their labels. */
     fun pinnedVersionText(): String =
@@ -450,13 +513,13 @@ internal class EffectProjectSettingsComponent(
 
     private fun setPinnedVersionText(version: String) {
         val matching = detectedVersions.firstOrNull { it.version == version }
-        pinnedVersion.selectedItem = matching?.let { PinnedVersionItem.Detected(it) } ?: version
+        pinnedVersion.selectedItem = matching?.let(::pinnedVersionItem) ?: version
         pinnedVersion.editor.item = version
     }
 
     private fun updateDetectedVersionItems() {
         val current = pinnedVersionText()
-        val items = detectedVersions.map { detected -> PinnedVersionItem.Detected(detected) as PinnedVersionItem }
+        val items = detectedVersions.map(::pinnedVersionItem)
         pinnedVersion.model = DefaultComboBoxModel(items.toTypedArray())
         pinnedVersion.editor.item = current
     }
@@ -479,7 +542,7 @@ internal class EffectProjectSettingsComponent(
             else -> {
                 if (detectedVersions.none { it.version == detected.version }) {
                     detectedVersions = detectedVersions + detected
-                    val items = detectedVersions.map { PinnedVersionItem.Detected(it) as PinnedVersionItem }
+                    val items = detectedVersions.map(::pinnedVersionItem)
                     pinnedVersion.model = DefaultComboBoxModel(items.toTypedArray())
                 }
                 setPinnedVersionText(detected.version)
@@ -523,6 +586,7 @@ internal class EffectProjectSettingsComponent(
 
     companion object {
         private const val SERVER_DEFAULT_OPTION = "Server default"
+        private const val PINNED_VERSION_WIDTH = 240
         internal const val RUNTIME_RESTART_NOTICE =
             "After changing the port or poll interval, use Effect Dev Tools → Restart Runtime to apply the change to a running server."
         private const val DEBUGGER_NOTICE =
@@ -534,11 +598,28 @@ internal class EffectProjectSettingsComponent(
 
 /** Detected workspace releases displayed by the editable pinned-version picker. */
 internal sealed class PinnedVersionItem(val version: String, val label: String) {
-    class Detected(detected: DetectedTsgoVersion) : PinnedVersionItem(
+    class Detected(detected: DetectedTsgoVersion, location: String) : PinnedVersionItem(
         detected.version,
-        "${detected.version}  —  ${detected.packageName} (${detected.source.parent})",
+        "${detected.version}  —  ${detected.packageName} ($location)",
     )
 
     /** The editable combo box shows this for a selected item, so it must be the bare version. */
     override fun toString(): String = version
+}
+
+/** A label for paths and joined messages: it is cut off at the page edge instead of widening the page. */
+private class ClippedLabel : JBLabel() {
+    override fun setText(text: String?) {
+        super.setText(text)
+        toolTipText = text?.takeIf(String::isNotBlank)
+    }
+
+    override fun getPreferredSize(): Dimension =
+        super.getPreferredSize().apply { width = width.coerceAtMost(JBUI.scale(MAX_PREFERRED_WIDTH)) }
+
+    override fun getMinimumSize(): Dimension = Dimension(0, super.getMinimumSize().height)
+
+    private companion object {
+        const val MAX_PREFERRED_WIDTH = 400
+    }
 }

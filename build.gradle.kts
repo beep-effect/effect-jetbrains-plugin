@@ -130,6 +130,7 @@ intellijPlatformTesting {
                     includeTestsMatching("dev.effect.intellij.lsp.EffectLspCoreRegressionTest")
                     includeTestsMatching("dev.effect.intellij.lsp.EffectLspStartupBoundaryTest")
                     includeTestsMatching("dev.effect.intellij.settings.EffectTypeScriptSettingsDialogTest")
+                    includeTestsMatching("dev.effect.intellij.settings.EffectSettingsValidationTest")
                     includeTestsMatching("dev.effect.intellij.ui.RuntimeInspectionTest")
                     includeTestsMatching("dev.effect.intellij.lsp.EffectDiagnosticDirectivePlatformCompletionTest")
                     includeTestsMatching("dev.effect.intellij.schema.EffectJsonSchemaProviderTest")

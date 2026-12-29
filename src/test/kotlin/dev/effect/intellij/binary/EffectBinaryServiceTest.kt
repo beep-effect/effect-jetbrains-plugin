@@ -703,6 +703,48 @@ class EffectBinaryServiceTest : BasePlatformTestCase() {
         assertTrue(Files.exists(resolution.binaryPath))
     }
 
+    fun testWorkspaceModeFollowsInstalledVersionAcrossUpgrades() {
+        writeWorkspacePackage("typescript", "7.0.2", STABLE_TYPESCRIPT_HEAD)
+        writeWorkspacePackage("@effect/tsgo", "9.9.8", "unused-head")
+        registerPinnedEndpoint("9.9.8")
+        registerPinnedEndpoint("9.9.9")
+        val binaryService = EffectBinaryService.getInstance()
+        binaryService.registryBaseUrl = "http://127.0.0.1:${server.address.port}"
+        project.getService(EffectProjectSettingsService::class.java).updateSettings(
+            // A version left over from PINNED mode must not win.
+            EffectProjectSettings(binaryMode = EffectBinaryMode.WORKSPACE, pinnedVersion = "0.54.1"),
+        )
+
+        val before = binaryService.ensureAvailable(project)
+        assertEquals(EffectBinaryMode.WORKSPACE, before.mode)
+        assertEquals("9.9.8", before.version)
+        assertTrue(Files.exists(before.binaryPath))
+
+        writeWorkspacePackage("@effect/tsgo", "9.9.9", "unused-head")
+
+        assertEquals("9.9.9", binaryService.ensureAvailable(project).version)
+    }
+
+    fun testWorkspaceModeWithoutTsgoFailsBeforeContactingRegistry() {
+        val metadataRequests = AtomicInteger(0)
+        writeWorkspacePackage("typescript", "7.0.2", STABLE_TYPESCRIPT_HEAD)
+        writeWorkspaceRootPackage("""{"devDependencies":{"@effect/tsgo":"^0.80.0"}}""")
+        registerComponentsLatestEndpoints(CURRENT_TSGO_VERSION, metadataRequests = metadataRequests)
+        val binaryService = EffectBinaryService.getInstance()
+        binaryService.registryBaseUrl = "http://127.0.0.1:${server.address.port}"
+        project.getService(EffectProjectSettingsService::class.java).updateSettings(
+            EffectProjectSettings(binaryMode = EffectBinaryMode.WORKSPACE),
+        )
+
+        try {
+            binaryService.ensureAvailable(project)
+            fail("Expected workspace mode to fail without an exact version")
+        } catch (error: EffectBinaryException) {
+            assertTrue(error.message, error.message!!.contains("found no @effect/tsgo package"))
+        }
+        assertEquals(0, metadataRequests.get())
+    }
+
     fun testPinnedModeRejectsNonVersionBeforeContactingRegistry() {
         val metadataRequests = AtomicInteger(0)
         writeWorkspacePackage("typescript", "7.0.2", STABLE_TYPESCRIPT_HEAD)
