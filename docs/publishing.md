@@ -36,14 +36,20 @@ SHA-256 fingerprint
 The repository lives at `beep-effect/effect-jetbrains-plugin` (transferred from the personal `kriegcloud`
 account on 2026-12-21), and `pluginRepositoryUrl` points there. Update both together if it moves again.
 
-The release workflow runs when a GitHub release is published, not for the manual first upload. If the release
-has a description, the workflow then pushes a `changelog-update-<version>` branch that adds version links to
-`CHANGELOG.md`, and opens a pull request for it. GitHub Actions may not create pull requests in this
-organization, so that last step fails until the setting is changed. The published plugin is not affected; open
-the pull request from the pushed branch by hand.
+The release workflow runs whenever a GitHub release is published, and it always uploads to Marketplace. For the
+version that was uploaded by hand, that run therefore fails: without `PUBLISH_TOKEN` it stops at the start, and
+with it Marketplace refuses the version it already has. The listing is not affected, but the run does not attach
+the signed ZIP. Attach it to the draft before publishing it:
 
-After the manual first upload, or a release without a description, there is no such branch and nothing to do:
-`CHANGELOG.md` already has the section for the version, and only the version links are missing.
+```bash
+gh release upload <version> build/distributions/effect-jetbrains-plugin-<version>-signed.zip
+```
+
+For later versions, the workflow attaches the signed ZIP itself. If the release has a description, it also pushes
+a `changelog-update-<version>` branch that adds version links to `CHANGELOG.md`, and opens a pull request for it.
+The text of the version's section stays as it is, whatever the description says. GitHub Actions may not create
+pull requests in this organization, so that last step fails until the setting is changed; open the pull request
+from the pushed branch by hand. Without that branch, only the version links are missing.
 
 ## Local Release Build
 
