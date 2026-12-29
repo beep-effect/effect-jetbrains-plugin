@@ -18,7 +18,7 @@ that artifact is inventory evidence, not verification of a newly built or signed
 | `jackson-annotations-2.23.jar` | Apache-2.0 | [Jackson Annotations](https://github.com/FasterXML/jackson-annotations), JSON annotations |
 | `jackson-core-2.23.1.jar` | Apache-2.0 | [Jackson Core](https://github.com/FasterXML/jackson-core), JSON streaming |
 | `jackson-databind-2.23.1.jar` | Apache-2.0 | [Jackson Databind](https://github.com/FasterXML/jackson-databind), JSON mapping |
-| `slf4j-api-2.0.13.jar` | MIT | [SLF4J](https://www.slf4j.org/), transitive logging facade |
+| `slf4j-api-2.0.16.jar` | MIT | [SLF4J](https://www.slf4j.org/), transitive logging facade |
 
 The Commons and Jackson JARs retain their upstream `META-INF/LICENSE*` and `META-INF/NOTICE*`
 files. Jackson Core additionally retains `FastDoubleParser-LICENSE`, `FastDoubleParser-ThirdParty-LICENSE`,

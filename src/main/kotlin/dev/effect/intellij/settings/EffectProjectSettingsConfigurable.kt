@@ -108,25 +108,25 @@ internal class EffectProjectSettingsComponent(
         renderer = textListCellRenderer("") { item: PinnedVersionItem -> item.label }
     }
     private val manualBinaryPath = TextFieldWithBrowseButton()
-    private val extraEnv = JBTextArea(4, 40)
-    private val initializationOptions = JBTextArea(4, 40)
-    private val workspaceConfiguration = JBTextArea(4, 40)
+    private val extraEnv = JBTextArea(4, TEXT_AREA_COLUMNS)
+    private val initializationOptions = JBTextArea(4, TEXT_AREA_COLUMNS)
+    private val workspaceConfiguration = JBTextArea(4, TEXT_AREA_COLUMNS)
     private val lspInlays = ComboBox(booleanOptions)
     private val lspMermaidProvider = JBTextField()
     private val lspNoExternal = ComboBox(booleanOptions)
     private val lspLayerGraphFollowDepth = JBTextField()
-    private val lspDiagnosticSeverity = JBTextArea(5, 40).apply {
+    private val lspDiagnosticSeverity = JBTextArea(5, TEXT_AREA_COLUMNS).apply {
         lineWrap = true
         wrapStyleWord = true
     }
     private val devToolsPort = JSpinner(SpinnerNumberModel(34_437, 1, 65_535, 1))
     private val metricsPollInterval = JSpinner(SpinnerNumberModel(500, 50, 60_000, 50))
     private val injectNodeOptions = JCheckBox("Inject Effect instrumentation into Node.js run/debug configurations")
-    private val injectDebugConfigurationTypes = JBTextArea(3, 40).apply {
+    private val injectDebugConfigurationTypes = JBTextArea(3, TEXT_AREA_COLUMNS).apply {
         lineWrap = true
         wrapStyleWord = true
     }
-    private val spanStackIgnoreList = JBTextArea(4, 40)
+    private val spanStackIgnoreList = JBTextArea(4, TEXT_AREA_COLUMNS)
     private val validationLabel = ClippedLabel()
     private val webStormTypeScriptStatus = ClippedLabel()
     private val binaryVersionHint = ClippedLabel()
@@ -232,13 +232,14 @@ internal class EffectProjectSettingsComponent(
     private fun createPanel(): JComponent {
         val content = uiPanel {
             group("Binary") {
+                // Row comments, because a comment below a field in the second column makes the page too wide.
                 row("Binary mode") {
                     cell(binaryMode)
-                        .comment(
-                            "WORKSPACE follows the @effect/tsgo version installed in this project. WORKSPACE, LATEST " +
-                                "and PINNED contact the npm registry and download executable packages. See PRIVACY.md.",
-                        )
-                }
+                }.rowComment(
+                    "WORKSPACE follows the @effect/tsgo version installed in this project. WORKSPACE, LATEST " +
+                        "and PINNED contact the npm registry and download executable packages. See PRIVACY.md.",
+                    COMMENT_LINE_LENGTH,
+                )
                 pinnedVersionRow = row("Pinned version") {
                     cell(pinnedVersion)
                         .align(AlignX.FILL)
@@ -265,6 +266,7 @@ internal class EffectProjectSettingsComponent(
                                 "TypeScript 7.1 compiler, from the workspace tsrs or @effect/tsgo package or the " +
                                 "managed @effect/tsgo cache, and restarts WebStorm's TypeScript service. A stock tsrs " +
                                 "is preferred over an Effect-patched one so Effect diagnostics are not reported twice.",
+                            COMMENT_LINE_LENGTH,
                         )
                 }
                 row {
@@ -297,6 +299,7 @@ internal class EffectProjectSettingsComponent(
                             "Current @effect/tsgo builds read these typed language-service options from " +
                                 "tsconfig.json > compilerOptions.plugins > @effect/language-service. Sync writes " +
                                 "the visible form values without applying the rest of this Settings page.",
+                            COMMENT_LINE_LENGTH,
                         )
                 }
                 collapsibleGroup("Advanced Language-Server Settings", false) {
@@ -333,14 +336,13 @@ internal class EffectProjectSettingsComponent(
                 }
                 row("Metrics poll interval (ms)") {
                     cell(metricsPollInterval)
-                        .comment(RUNTIME_RESTART_NOTICE)
-                }
+                }.rowComment(RUNTIME_RESTART_NOTICE, COMMENT_LINE_LENGTH)
             }
 
             group("Debugger") {
                 row {
                     cell(injectNodeOptions)
-                        .comment(DEBUGGER_NOTICE)
+                        .comment(DEBUGGER_NOTICE, COMMENT_LINE_LENGTH)
                 }
                 collapsibleGroup("Advanced Debugger Settings", false) {
                     row("Run/debug configuration types") {
@@ -587,6 +589,10 @@ internal class EffectProjectSettingsComponent(
     companion object {
         private const val SERVER_DEFAULT_OPTION = "Server default"
         private const val PINNED_VERSION_WIDTH = 240
+        /** Shorter than the default of 70, which is wider than the page in the default 2026.3 dialog. */
+        private const val COMMENT_LINE_LENGTH = 60
+        /** Only the smallest width: the text areas fill the page. */
+        private const val TEXT_AREA_COLUMNS = 20
         internal const val RUNTIME_RESTART_NOTICE =
             "After changing the port or poll interval, use Effect Dev Tools → Restart Runtime to apply the change to a running server."
         private const val DEBUGGER_NOTICE =

@@ -444,7 +444,8 @@ class EffectSettingsValidationTest : BasePlatformTestCase() {
 
         val narrow = width("a")
         assertEquals(narrow, width("a-long-directory-name/".repeat(20) + "a"))
-        assertTrue("The page must fit the Settings dialog, but asks for $narrow", narrow <= JBUI.scale(640))
+        // The test theme uses a smaller font than the IDE, whose default dialog gives the page about 640.
+        assertTrue("The page must fit the Settings dialog, but asks for $narrow", narrow <= JBUI.scale(560))
     }
 
     private fun withDiscoveredUi(
