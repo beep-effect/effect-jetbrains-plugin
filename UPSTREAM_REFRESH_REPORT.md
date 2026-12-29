@@ -108,4 +108,5 @@ The local build at `95c291fe` is `build/distributions/effect-jetbrains-plugin-0.
 repository root: 5,530,706 bytes, SHA-256
 `ebe59d4b84cd414ff7fcb00779b0c5b7169910f26c4df523689b3ccf1fca3c16`. The descriptor declares
 `dev.effect.jetbrains` 0.1.17 for builds 262 through 263.*, and the bundled schema matches the published
-0.80.0 file. The build was not installed into the local WebStorm, because the IDE was open.
+0.80.0 file. The build is installed in the local
+WebStorm 2026.3, and the installed files match the ZIP. The manual smoke checklist has not been run yet.
