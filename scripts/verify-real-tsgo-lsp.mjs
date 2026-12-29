@@ -1210,7 +1210,11 @@ async function verifyFixAllSafetyCases(workspacePath) {
   const workspaceUri = pathToFileURL(workspacePath).href
   const client = new LspClient(binary, ["--lsp", "--stdio"], workspacePath)
   const cases = [
-    { file: "pipe-inference.ts", rule: "missedPipeableOpportunity", outcome: "safe-rewrite" },
+    { file: "pipe-inference.ts", rule: "missedPipeableOpportunity", outcome: "safe-rewrite", only: "export const typedIds",
+      rewritten: "export const typedIds = lookup.pipe(", untouched: ["export const ids", "export const typedIds"] },
+    // Recognized since @effect/tsgo 0.80.0 (Array.flatMap's pipeable overload is generic over the container).
+    { file: "container-duals.ts", rule: "missedPipeableOpportunity", outcome: "safe-rewrite", only: "export const flattened",
+      rewritten: "export const flattened = maybeCount.pipe(", untouched: ["export const literal", "export const head"] },
     { file: "nested.ts", rule: "unnecessaryPipeChain", outcome: "converged" },
     { file: "collision.ts", rule: "yieldInCallArgument", outcome: "recovered" },
     { file: "harmful.ts", rule: "catchAllToMapError", outcome: "rejected" },
@@ -1285,8 +1289,8 @@ async function verifyFixAllSafetyCases(workspacePath) {
       assert(errorSignatures(baseline).size === 0, `${testCase.file}: fixture must start without errors: ${JSON.stringify(baseline)}`)
       const initial = diagnosticsForRule(diagnostics, testCase.rule).length
       if (testCase.outcome === "safe-rewrite") {
-        assert(initial === 1 && hasDiagnosticOnLine(diagnosticsForRule(diagnostics, testCase.rule), lineNumberOf(original, "export const typedIds")),
-          "Expected the pipe diagnostic only on the explicitly typed fallback")
+        assert(initial === 1 && hasDiagnosticOnLine(diagnosticsForRule(diagnostics, testCase.rule), lineNumberOf(original, testCase.only)),
+          `${testCase.file}: expected the pipe diagnostic only on "${testCase.only}": ${JSON.stringify(diagnosticsForRule(diagnostics, testCase.rule))}`)
       }
       let fixTitle
       while (passes < 64) {
@@ -1363,10 +1367,10 @@ async function verifyFixAllSafetyCases(workspacePath) {
       assert(!addsErrors(baseline, finalDiagnostics), `${testCase.file}: fix-all introduced errors`)
       assert(passes < 64, `${testCase.file}: fix-all did not reach a stopping point`)
       if (testCase.outcome === "safe-rewrite") {
-        const originalUnsafeExpression = original.slice(original.indexOf("export const ids"), original.indexOf("export const typedIds"))
+        const [from, to] = testCase.untouched.map((marker) => original.indexOf(marker))
         assert(applied === 1 && remaining === 0 && rollbacks === 0 && rejected === 0 &&
-          text.includes(originalUnsafeExpression) && text.includes("export const typedIds = lookup.pipe("),
-          "Expected only the typed fallback to convert to pipe style without errors")
+          text.includes(original.slice(from, to)) && text.includes(testCase.rewritten),
+          `${testCase.file}: expected only "${testCase.only}" to convert to pipe style without errors: ${text}`)
       } else if (testCase.outcome === "converged") {
         assert(passes >= 2 && remaining === 0 && rollbacks === 0, "Nested rewrites must converge over multiple validated passes")
       } else if (testCase.outcome === "recovered") {
@@ -1393,11 +1397,11 @@ async function main() {
   }
 
   // typescript@7.1.2 has gitHead 715a8bf8d11b6ffac48be74167ea8caefa09e7a7, matching the stable
-  // native backend shipped as lib/tsc by @effect/tsgo@0.79.0. That release keeps TypeScript 7.0.2
+  // native backend shipped as lib/tsc by @effect/tsgo@0.80.0. That release keeps TypeScript 7.0.2
   // (gitHead 2bd066d87f5bafd315be9f40889d0a60b9e58e0b) under artifacts/typescript/7.0.2/.
   // effect is pinned to the exact release current at refresh kickoff so the verifier does not drift
   // when the dist-tag advances.
-  const workspaceDependencies = ["typescript@7.1.2", "effect@4.2.1"]
+  const workspaceDependencies = ["typescript@7.1.2", "effect@4.2.2"]
   const result = {}
 
   if (only === "all" || only === "healthy") {

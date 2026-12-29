@@ -3,14 +3,14 @@
 This project is [MIT licensed](LICENSE). The plugin ZIP includes the following third-party runtime
 JARs as separate libraries under `effect-jetbrains-plugin/lib/`. Direct dependencies are declared in
 `build.gradle.kts` and `gradle/libs.versions.toml`; the table includes their runtime transitive
-dependencies. Versions were cross-checked against the local `0.1.16` distribution ZIP;
+dependencies. Versions were cross-checked against the local `0.1.17` distribution ZIP;
 that artifact is inventory evidence, not verification of a newly built or signed release.
 
 ## Bundled JVM Libraries
 
 | Runtime JAR | License | Source / purpose |
 | --- | --- | --- |
-| `Java-WebSocket-1.6.0.jar` | MIT | [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket/tree/v1.6.0), local Dev Tools server |
+| `Java-WebSocket-1.6.1.jar` | MIT | [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket/tree/v1.6.1), local Dev Tools server |
 | `commons-compress-1.28.0.jar` | Apache-2.0 | [Apache Commons Compress](https://commons.apache.org/proper/commons-compress/), npm tarball extraction |
 | `commons-codec-1.19.0.jar` | Apache-2.0 | [Apache Commons Codec](https://commons.apache.org/proper/commons-codec/), transitive dependency |
 | `commons-io-2.20.0.jar` | Apache-2.0 | [Apache Commons IO](https://commons.apache.org/proper/commons-io/), transitive dependency |
@@ -29,8 +29,8 @@ IntelliJ Platform and Kotlin runtime; they are not additional third-party JARs i
 
 ### Java-WebSocket MIT notice
 
-Java-WebSocket 1.6.0 does not carry a license file in its JAR. Its
-[upstream license](https://github.com/TooTallNate/Java-WebSocket/blob/v1.6.0/LICENSE) is reproduced here:
+Java-WebSocket 1.6.1 does not carry a license file in its JAR. Its
+[upstream license](https://github.com/TooTallNate/Java-WebSocket/blob/v1.6.1/LICENSE) is reproduced here:
 
 ```text
 Copyright (c) 2010-2020 Nathan Rajlich

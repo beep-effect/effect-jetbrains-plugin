@@ -1,7 +1,7 @@
-`tsgo-0.79.0.schema.json` is the unmodified `package/schema.json` from
-`npm pack @effect/tsgo@0.79.0` (base package, not a platform binary package).
+`tsgo-0.80.0.schema.json` is the unmodified `package/schema.json` from
+`npm pack @effect/tsgo@0.80.0` (base package, not a platform binary package).
 SHA-256: `4c7c8e3759ad698074e09dbc454d2beca66b689c451e3e43bcb9045c013b3549`.
-Upstream: https://www.npmjs.com/package/@effect/tsgo/v/0.79.0 (MIT).
+Upstream: https://www.npmjs.com/package/@effect/tsgo/v/0.80.0 (MIT).
 
 This is a complete draft-07 tsconfig schema, including the discriminated
 `@effect/language-service` plugin entry. The separate `oxlint-schema.json` was

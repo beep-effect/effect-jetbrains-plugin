@@ -19,7 +19,7 @@
 - One of the following binary strategies:
   - A `MANUAL` path to an executable Effect-patched native `tsc` (or legacy `tsgo`) binary; this
     mode does not require a native TypeScript package in the workspace
-  - Plugin-managed `LATEST` or `PINNED` after you explicitly choose managed npm downloads; these
+  - Plugin-managed `WORKSPACE`, `LATEST` or `PINNED` after you explicitly choose managed npm downloads; these
     modes require `typescript >= 7`, `@typescript/native`, an npm alias, or the legacy
     `@typescript/native-preview` package whose workspace `gitHead` metadata exactly matches one of
     the packaged TypeScript builds (`lib/tsc` for the `latest` build and
@@ -55,8 +55,9 @@ project-managed TypeScript binaries.
 | Mode | When to use it | Requirements |
 | --- | --- | --- |
 | `MANUAL` | You already manage the binary yourself, or want no plugin-managed download | An executable Effect-patched native `tsc` or legacy `tsgo` path |
+| `WORKSPACE` | The project depends on `@effect/tsgo` and the IDE should run the same version, including after upgrades | An installed `@effect/tsgo` package or an exact version in `package.json`, network access to npm, and a supported workspace native TypeScript package whose `gitHead` exactly matches packaged binary metadata |
 | `LATEST` | You want the newest published `@effect/tsgo` for your platform | Network access to npm and a supported workspace native TypeScript package whose `gitHead` exactly matches packaged binary metadata |
-| `PINNED` | You need a stable version across projects or teammates | An exact `@effect/tsgo` version (for example `0.79.0`), network access to npm, and a supported workspace native TypeScript package whose `gitHead` exactly matches packaged binary metadata |
+| `PINNED` | You need a stable version across projects or teammates | An exact `@effect/tsgo` version (for example `0.80.0`), network access to npm, and a supported workspace native TypeScript package whose `gitHead` exactly matches packaged binary metadata |
 
 The plugin validates pinned versions, manual paths, JSON fields, the runtime server port, and the
 metrics polling interval before applying settings.
@@ -83,15 +84,24 @@ manifest (0.32.0–0.51.x shipped every build under `artifacts/` with `lib/tsc` 
 copy; earlier packages carried `lib/tsc`/`lib/tsc-next`); the plugin matches that metadata to the
 native TypeScript package installed in the workspace.
 
+### Workspace mode
+
+`WORKSPACE` runs the version the project's own CLI uses. On every server start the plugin looks for
+`node_modules/@effect/tsgo` and the `@effect/tsgo-<platform>` packages, nearest directory first, and
+then for an exact `@effect/tsgo` version in the workspace `package.json`. It downloads that version
+from npm into its own cache, so it does not run or change anything in `node_modules`. After upgrading
+the dependency, restart the Effect server. The settings page shows the version it found. If there is
+none, the server does not start and the status widget says why.
+
 ### Pinned version picker
 
 In `PINNED` mode the `Pinned version` field lists the exact `@effect/tsgo` versions the workspace
 already depends on: `node_modules/@effect/tsgo`, the `@effect/tsgo-<platform>` packages in any
 ancestor `node_modules` (nearest first), and an exact `@effect/tsgo` specifier in the workspace
-`package.json`. Selecting `PINNED` with an empty field fills in the nearest detected version, so the
-IDE runs the same release as the project's CLI. The `Select…` entry opens a file chooser; pick an
+`package.json`. Selecting `PINNED` with an empty field fills in the nearest detected version. That version
+stays until you change it. The settings page says so when it is not one the workspace uses. The `Select…` entry opens a file chooser; pick an
 `@effect/tsgo` package directory (or its `package.json`) to pin that package's version. You can
-still type any exact npm version. The field accepts only exact versions such as `0.79.0`: a path,
+still type any exact npm version. The field accepts only exact versions such as `0.80.0`: a path,
 range, or URL is rejected before anything is downloaded, because `PINNED` always fetches from npm.
 To run a binary that is already on disk, use `MANUAL` and point it at the executable (for example
 `node_modules/@effect/tsgo-linux-x64/lib/tsc`).
@@ -120,7 +130,7 @@ and the standard library files to the tsrs installation without modifying `node_
 selects it on the TypeScript page and restarts WebStorm's TypeScript service.
 
 For tsrs releases such as `7.1.0`, the plugin reads the TypeScript version from the
-package metadata. In `@effect/tsgo` 0.79.0, tsrs `7.1.0` ports TypeScript `7.1.2`.
+package metadata. In `@effect/tsgo` 0.80.0, tsrs `7.1.0` ports TypeScript `7.1.2`.
 
 A stock tsrs is preferred: when `effect-tsgo patch --tsrs` has replaced the workspace binary, the
 stock `tsrs.original` it keeps is used. The tsrs inside `@effect/tsgo` embeds the Effect language

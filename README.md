@@ -18,7 +18,7 @@ The current plugin baseline is:
 
 - Project-scoped Effect settings at `Settings | Tools | Effect`
 - Direct binary launch through `@effect/tsgo --lsp --stdio`
-- `MANUAL` binary mode by default, plus opt-in managed `LATEST` and `PINNED` modes
+- `MANUAL` binary mode by default, plus opt-in managed `WORKSPACE`, `LATEST` and `PINNED` modes
 - An LSP widget for status, restart, logs, settings, and tool-window focus
 - Runtime `Effect Dev Tools` tabs for `Clients`, `Metrics`, `Tracer`, and `Debug`
   surface
@@ -76,8 +76,9 @@ evidence gaps for the build.
 3. Restart the IDE when prompted so the LSP and tool-window extension points are registered at
    startup.
 4. Open `Settings | Tools | Effect` and provide an executable native `tsgo` path in `MANUAL` mode.
-   Managed `LATEST` and `PINNED` modes are available when you want the plugin to contact npm and
-   download a platform package for you.
+   Managed modes are available when you want the plugin to contact npm and download a platform package
+   for you: `WORKSPACE` follows the `@effect/tsgo` version the project depends on, `LATEST` follows
+   npm, and `PINNED` keeps one version.
 5. Open a supported TypeScript or JavaScript file: `.ts`, `.tsx`, `.cts`, `.mts`, `.js`, `.jsx`, `.cjs`, or `.mjs`.
 6. Confirm the Effect LSP widget reaches `Running`, then open `Effect Dev Tools` if you want
    runtime metrics or tracer data.
@@ -117,12 +118,11 @@ The shipped artifact is intended for the WebStorm/IntelliJ Platform `262.*` and 
 real-binary LSP smoke exists for the checked-in fixtures; full manual IDE/editor smoke and broader
 semantic coverage remain follow-up validation items.
 
-The recorded native LSP smoke uses `@effect/tsgo@0.79.0`, `typescript@7.1.2`, and
-`effect@4.2.1`. New cases apply the `Replace with Option.getOrNull` (`optionMatchToCombinator`) and
-`Replace with Option.isSome` (`optionMatchBooleanToPredicate`) fixes. All five lanes pass against the
-packaged stable and beta TypeScript compilers and the Effect-patched Rust TypeScript port, tsrs.
+The recorded native LSP smoke uses `@effect/tsgo@0.80.0`, `typescript@7.1.2`, and
+`effect@4.2.2`. A new case applies `missedPipeableOpportunity` to an `Array.flatMap` call, which the
+server recognizes since 0.80.0. All five lanes pass against every packaged TypeScript compiler and the Effect-patched Rust TypeScript port, tsrs.
 tsrs can be tried through `MANUAL` mode; it is not a managed selection. Directive completion covers
-all 156 published rules.
+all 160 published rules.
 
 The instrumentation verifier reuses the repository's
 [`runtime smoke app`](src/test/testData/fixtures/runtime/smoke-app/) to check real Effect runtimes
