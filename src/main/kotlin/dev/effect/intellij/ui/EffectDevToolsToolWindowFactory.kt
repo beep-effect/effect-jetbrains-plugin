@@ -19,6 +19,7 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
+import com.intellij.ui.treeStructure.Tree
 import com.intellij.xdebugger.XDebuggerManager
 import dev.effect.intellij.debug.DebugBridgeState
 import dev.effect.intellij.debug.EffectDebugBridgeService
@@ -47,7 +48,6 @@ import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.JTabbedPane
 import javax.swing.JToolBar
-import javax.swing.JTree
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 
@@ -179,12 +179,16 @@ internal class ClientsTabPanel(
         wrapStyleWord = true
     }
 
-    val component: JComponent = JBSplitter(false, 0.35f).apply {
-        firstComponent = JPanel(BorderLayout()).apply {
-            add(statusLabel, BorderLayout.NORTH)
-            add(JBScrollPane(clientsList), BorderLayout.CENTER)
-        }
-        secondComponent = JBScrollPane(detailArea)
+    // The status line sits above the splitter: inside it, its text would be the first side's minimum width.
+    val component: JComponent = JPanel(BorderLayout()).apply {
+        add(statusLabel, BorderLayout.NORTH)
+        add(
+            JBSplitter(false, 0.35f).apply {
+                firstComponent = JBScrollPane(clientsList)
+                secondComponent = JBScrollPane(detailArea)
+            },
+            BorderLayout.CENTER,
+        )
         preferredSize = Dimension(700, 500)
     }
 
@@ -221,7 +225,7 @@ internal class MetricsTabPanel {
     private val statusLabel = JBLabel()
     private val treeRoot = DefaultMutableTreeNode("Metrics")
     private val treeModel = DefaultTreeModel(treeRoot)
-    internal val tree = JTree(treeModel).apply {
+    internal val tree = Tree(treeModel).apply {
         isRootVisible = false
         expandsSelectedPaths = true
     }
@@ -289,7 +293,7 @@ internal class TracerTabPanel(
     private val statusLabel = JBLabel()
     private val treeRoot = DefaultMutableTreeNode("Tracer")
     private val treeModel = DefaultTreeModel(treeRoot)
-    internal val tree = JTree(treeModel).apply {
+    internal val tree = Tree(treeModel).apply {
         isRootVisible = false
         expandsSelectedPaths = true
     }
@@ -448,7 +452,7 @@ internal class DebugTreePanel(
     private val header = JBLabel()
     private val treeRoot = DefaultMutableTreeNode(title)
     private val treeModel = DefaultTreeModel(treeRoot)
-    internal val tree = JTree(treeModel).apply {
+    internal val tree = Tree(treeModel).apply {
         isRootVisible = false
         expandsSelectedPaths = true
     }
@@ -701,15 +705,15 @@ private fun RuntimeMetricSnapshot.formatMetricDetails(): String = buildString {
     }
 }
 
-private fun RuntimeSpanSnapshot.formatSpanDetails(): String = buildString {
+internal fun RuntimeSpanSnapshot.formatSpanDetails(): String = buildString {
     appendLine(name)
     appendLine("spanId: $spanId")
     appendLine("traceId: $traceId")
     appendLine("status: $status")
     appendLine("sampled: $sampled")
-    if (details.isNotEmpty()) {
+    if (extraDetails.isNotEmpty()) {
         appendLine()
-        details.forEach { detail -> appendLine("${detail.key}: ${detail.value}") }
+        extraDetails.forEach { detail -> appendLine("${detail.key}: ${detail.value}") }
     }
 }
 

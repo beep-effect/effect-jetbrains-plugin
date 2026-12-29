@@ -1,7 +1,7 @@
 <idea-plugin require-restart="true">
     <id>dev.effect.jetbrains</id>
     <name>Effect TSGO</name>
-    <vendor>Effect</vendor>
+    <vendor>Beep Effect</vendor>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.ultimate</depends>

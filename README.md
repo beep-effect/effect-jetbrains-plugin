@@ -1,12 +1,19 @@
 # Effect TSGO for JetBrains
 
 <!-- Plugin description -->
-JetBrains plugin for `@effect/tsgo` language-server support and Effect runtime Dev Tools.
-It targets the WebStorm `2026.2` stable and `2026.3` (GA) platform lines, launches `@effect/tsgo` directly with `--lsp --stdio`,
-and ships core LSP integration plus local runtime Dev Tools. First-run binary setup is manual by default;
-managed npm downloads are available when explicitly configured. Debugger surfaces include attach/setup
-guidance, best-effort snapshot trees for paused instrumented sessions, and opt-in Node.js instrumentation
-injection.
+Effect language server and runtime Dev Tools for WebStorm 2026.2 and 2026.3.
+
+- Diagnostics, quick fixes, completion and hovers from `@effect/tsgo`, started directly with `--lsp --stdio`
+- An `Effect Dev Tools` window with runtime clients, metrics and a tracer, served from your own machine
+- Debugger help for Effect programs: attach guidance, best-effort snapshots of fibers, spans and context in
+  paused sessions, and opt-in Node.js instrumentation
+
+You choose the `@effect/tsgo` binary yourself. The plugin downloads one from npm only after you select a
+managed mode.
+
+This is a community plugin. The Effect team does not publish or support it.
+[Report an issue](https://github.com/beep-effect/effect-jetbrains-plugin/issues) or read the
+[privacy notes](https://github.com/beep-effect/effect-jetbrains-plugin/blob/main/PRIVACY.md).
 <!-- Plugin description end -->
 
 ## Overview

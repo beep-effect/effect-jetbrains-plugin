@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.18]
+
+- The plugin's vendor is now Beep Effect, and the description says that it is a community plugin that the Effect team does not publish or support.
+- The third-party notices now include the MIT notice of the Effect VS Code extension, from which the debugger instrumentation is ported.
+- Redrew the plugin logo so that its letter reads as an E instead of an F.
+- Fixed the Clients tab squeezing its details into a column one letter wide while the runtime server was stopped.
+- Fixed grey boxes behind the rows of the Metrics, Tracer and Debug trees.
+- Span details no longer list the trace ID, sampling and status twice.
+
 ## [0.1.17]
 
 - Added a `WORKSPACE` binary mode. It runs the exact `@effect/tsgo` version the project depends on and looks it up again on every server start, so after a dependency upgrade a restart of the Effect server is enough. `PINNED` keeps the version it was given, which left the IDE on an old server whenever the workspace moved on. Like `LATEST` and `PINNED`, the new mode downloads the platform package from npm into the managed cache. It fails with a message, and without a download, when the workspace has no installed package and no exact version in `package.json`. The default stays `MANUAL`, and existing settings are unchanged.

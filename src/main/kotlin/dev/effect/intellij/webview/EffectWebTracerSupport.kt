@@ -90,7 +90,7 @@ private fun renderSpan(span: RuntimeSpanSnapshot): String =
         appendDetail("spanId", span.spanId)
         appendDetail("traceId", span.traceId)
         appendDetail("sampled", span.sampled.toString())
-        span.details.forEach { appendDetail(it.key, it.value) }
+        span.extraDetails.forEach { appendDetail(it.key, it.value) }
         append("</dl>")
         span.events.forEach { append(renderEvent(it)) }
         span.children.forEach { append(renderSpan(it)) }

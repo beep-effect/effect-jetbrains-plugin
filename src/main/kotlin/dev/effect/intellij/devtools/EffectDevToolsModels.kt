@@ -53,6 +53,10 @@ data class RuntimeSpanSnapshot(
     val events: List<RuntimeSpanEventSnapshot>,
     val children: List<RuntimeSpanSnapshot>,
 ) {
+    /** The details without the fields that this class already carries as properties. */
+    val extraDetails: List<RuntimeDetailEntry>
+        get() = details.filterNot { it.key == "traceId" || it.key == "sampled" || it.key == "status" }
+
     override fun toString(): String = name.ifBlank { spanId }
 }
 
