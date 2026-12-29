@@ -37,12 +37,15 @@ The repository lives at `beep-effect/effect-jetbrains-plugin` (transferred from 
 account on 2026-12-21), and `pluginRepositoryUrl` points there. Update both together if it moves again.
 
 The release workflow runs whenever a GitHub release is published, and it always uploads to Marketplace. For the
-version that was uploaded by hand, that run therefore fails: without `PUBLISH_TOKEN` it stops at the start, and
-with it Marketplace refuses the version it already has. The listing is not affected, but the run does not attach
-the signed ZIP. Attach it to the draft before publishing it:
+version that was uploaded by hand, Marketplace would refuse that second upload and the run would fail. Turn the
+workflow off while publishing that one release, and attach the signed ZIP yourself:
 
 ```bash
+gh workflow disable release.yml
 gh release upload <version> build/distributions/effect-jetbrains-plugin-<version>-signed.zip
+gh release edit <version> --draft=false
+# Wait a minute first, because GitHub can start runs with a short delay.
+gh workflow enable release.yml
 ```
 
 For later versions, the workflow attaches the signed ZIP itself. If the release has a description, it also pushes
