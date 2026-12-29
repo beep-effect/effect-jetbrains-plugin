@@ -36,10 +36,14 @@ SHA-256 fingerprint
 The repository lives at `beep-effect/effect-jetbrains-plugin` (transferred from the personal `kriegcloud`
 account on 2026-12-21), and `pluginRepositoryUrl` points there. Update both together if it moves again.
 
-After publishing, the release workflow opens a pull request that adds version links to `CHANGELOG.md`.
-GitHub Actions may not create pull requests in this organization, so that last step fails until the setting is
-changed. The published plugin is not affected, and the pushed `changelog-update-<version>` branch can be
-opened as a pull request by hand.
+The release workflow runs when a GitHub release is published, not for the manual first upload. If the release
+has a description, the workflow then pushes a `changelog-update-<version>` branch that adds version links to
+`CHANGELOG.md`, and opens a pull request for it. GitHub Actions may not create pull requests in this
+organization, so that last step fails until the setting is changed. The published plugin is not affected; open
+the pull request from the pushed branch by hand.
+
+After the manual first upload, or a release without a description, there is no such branch and nothing to do:
+`CHANGELOG.md` already has the section for the version, and only the version links are missing.
 
 ## Local Release Build
 
