@@ -2,7 +2,9 @@ package dev.effect.intellij.settings
 
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.util.SystemInfo
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
+import com.intellij.testFramework.LightVirtualFile
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.JBSplitter
 import com.intellij.util.ui.JBUI
@@ -12,8 +14,10 @@ import java.awt.Component
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 import javax.swing.JButton
+import javax.swing.JEditorPane
 import javax.swing.JLabel
 import javax.swing.JScrollPane
+import javax.swing.SwingUtilities
 import javax.swing.text.JTextComponent
 
 class EffectSettingsValidationTest : BasePlatformTestCase() {
@@ -429,33 +433,68 @@ class EffectSettingsValidationTest : BasePlatformTestCase() {
     }
 
     fun testLongPathsDoNotWidenThePage() {
+        // Compares positions and widths only with each other, because fonts differ between machines.
         fun width(directory: String): Int {
             var width = 0
             val source = java.nio.file.Path.of("/$directory/node_modules/@effect/tsgo/package.json")
             withDiscoveredUi(listOf(DetectedTsgoVersion("0.80.0", "@effect/tsgo", source)), "/$directory/typescript") { ui ->
                 ui.reset(EffectProjectSettings(binaryMode = EffectBinaryMode.PINNED, pinnedVersion = "0.80.0"))
-                // Lay the page out wide first: it must still fit when the dialog gets narrower.
+                val page = (ui.panel as JScrollPane).viewport.view
+                width = page.preferredSize.width
                 ui.panel.setSize(JBUI.scale(1200), JBUI.scale(800))
                 repeat(3) { collectComponents(ui.panel).forEach(Component::doLayout) }
-                width = (ui.panel as JScrollPane).viewport.view.preferredSize.width
+                assertEquals("The page must get narrower again after it was wide", width, page.preferredSize.width)
+
+                fun left(component: Component) = SwingUtilities.convertPoint(component, 0, 0, page).x
+                val secondColumn = left(collectComponents(page).filterIsInstance<ComboBox<*>>().first { it.isEditable })
+                val comment = collectComponents(page).filterIsInstance<JEditorPane>().first { it.text.contains("PRIVACY.md") }
+                assertTrue("A comment in the second column widens the page", left(comment) < secondColumn)
             }
             return width
         }
 
-        val narrow = width("a")
-        assertEquals(narrow, width("a-long-directory-name/".repeat(20) + "a"))
-        // The test theme uses a smaller font than the IDE, whose default dialog gives the page about 640.
-        assertTrue("The page must fit the Settings dialog, but asks for $narrow", narrow <= JBUI.scale(560))
+        assertEquals(width("a"), width("a-long-directory-name/".repeat(20) + "a"))
+    }
+
+    fun testPackagePickedOutsideTheWorkspaceIsNotReportedAsTheWorkspaceVersion() {
+        val manifest = Files.createTempDirectory("effect-picked-package").resolve("package.json")
+        Files.writeString(manifest, """{"name": "@effect/tsgo", "version": "0.74.1"}""")
+        val picked = object : LightVirtualFile("package.json") {
+            override fun getPath(): String = manifest.toString()
+        }
+        val source = java.nio.file.Path.of(requireNotNull(project.basePath)).resolve("node_modules/@effect/tsgo/package.json")
+        fun check(versions: List<DetectedTsgoVersion>, workspaceHint: String, pinnedHint: String?) =
+            withDiscoveredUi(versions, null, { picked }) { ui ->
+                fun hints() = collectComponents(ui.panel).filterIsInstance<JLabel>().filter { it.isVisible }.mapNotNull(JLabel::getText)
+
+                ui.reset(EffectProjectSettings(binaryMode = EffectBinaryMode.PINNED, pinnedVersion = "0.55.2"))
+                collectComponents(ui.panel).filterIsInstance<JButton>().first { it.text == "Select Pinned Package…" }.doClick()
+                assertEquals("0.74.1", ui.toSettings().pinnedVersion)
+                assertEquals(hints().toString(), pinnedHint, hints().firstOrNull { it.startsWith("This workspace uses") })
+
+                val mode = collectComponents(ui.panel).filterIsInstance<ComboBox<*>>().first { it.getItemAt(0) is EffectBinaryMode }
+                mode.selectedItem = EffectBinaryMode.WORKSPACE
+                assertTrue(hints().toString(), hints().any { it.startsWith(workspaceHint) })
+            }
+
+        check(emptyList(), "No installed or exact @effect/tsgo version was found", null)
+        check(
+            listOf(DetectedTsgoVersion("0.80.0", "@effect/tsgo", source)),
+            "Uses 0.80.0 from ",
+            "This workspace uses 0.80.0. WORKSPACE mode follows it.",
+        )
+        com.intellij.openapi.util.io.FileUtil.delete(manifest.parent)
     }
 
     private fun withDiscoveredUi(
         versions: List<DetectedTsgoVersion>,
         typeScriptDirectory: String?,
+        choosePackage: () -> VirtualFile? = { null },
         check: (EffectProjectSettingsComponent) -> Unit,
     ) {
         val ui = EffectProjectSettingsComponent(project, discoverVersions = { versions }, discoverTypeScript = {
             dev.effect.intellij.typescript.EffectWebStormTypeScriptService.CurrentState(typeScriptDirectory, typeScriptDirectory != null, emptyList())
-        })
+        }, choosePackage = { choosePackage() })
         try {
             val status = collectComponents(ui.panel).filterIsInstance<JLabel>().first { it.text == "Looking for tsrs…" }
             com.intellij.testFramework.PlatformTestUtil.waitWithEventsDispatching("Discovery", { status.text != "Looking for tsrs…" }, 20)

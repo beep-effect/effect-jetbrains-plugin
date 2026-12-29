@@ -137,6 +137,9 @@ internal class EffectProjectSettingsComponent(
 
     private var resetting = false
     private var detectedVersions: List<DetectedTsgoVersion> = emptyList()
+
+    /** Picked by hand, possibly from outside the workspace, so the version hint must not use them. */
+    private var pickedVersions: List<DetectedTsgoVersion> = emptyList()
     private var versionsDiscovered = false
     private var disposed = false
     private var discoveryGeneration = 0
@@ -514,14 +517,14 @@ internal class EffectProjectSettingsComponent(
         }
 
     private fun setPinnedVersionText(version: String) {
-        val matching = detectedVersions.firstOrNull { it.version == version }
+        val matching = (detectedVersions + pickedVersions).firstOrNull { it.version == version }
         pinnedVersion.selectedItem = matching?.let(::pinnedVersionItem) ?: version
         pinnedVersion.editor.item = version
     }
 
     private fun updateDetectedVersionItems() {
         val current = pinnedVersionText()
-        val items = detectedVersions.map(::pinnedVersionItem)
+        val items = (detectedVersions + pickedVersions).distinctBy { it.version }.map(::pinnedVersionItem)
         pinnedVersion.model = DefaultComboBoxModel(items.toTypedArray())
         pinnedVersion.editor.item = current
     }
@@ -542,11 +545,8 @@ internal class EffectProjectSettingsComponent(
                 validationLabel.text = "${chosen.presentableUrl} is not an @effect/tsgo package with an exact version."
             }
             else -> {
-                if (detectedVersions.none { it.version == detected.version }) {
-                    detectedVersions = detectedVersions + detected
-                    val items = detectedVersions.map(::pinnedVersionItem)
-                    pinnedVersion.model = DefaultComboBoxModel(items.toTypedArray())
-                }
+                pickedVersions = pickedVersions + detected
+                updateDetectedVersionItems()
                 setPinnedVersionText(detected.version)
                 clearProblems()
             }
