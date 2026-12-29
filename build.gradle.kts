@@ -79,9 +79,9 @@ intellijPlatform {
         }
 
         vendor {
-            name = "Effect"
-            email = "hello@effect.website"
-            url = "https://effect.website"
+            name = "Beep Effect"
+            email = "benjamintoppold@gmail.com"
+            url = "https://github.com/beep-effect"
         }
 
         ideaVersion {
@@ -173,6 +173,11 @@ tasks {
 
     publishPlugin {
         dependsOn(patchChangelog)
+    }
+
+    // It reads the signed ZIP without declaring that, and Gradle then refuses to run both in one build.
+    verifyPluginSignature {
+        dependsOn(signPlugin)
     }
 
     // Ship the license and third-party notices (including Java-WebSocket's MIT notice, which its JAR

@@ -3,7 +3,7 @@
 This project is [MIT licensed](LICENSE). The plugin ZIP includes the following third-party runtime
 JARs as separate libraries under `effect-jetbrains-plugin/lib/`. Direct dependencies are declared in
 `build.gradle.kts` and `gradle/libs.versions.toml`; the table includes their runtime transitive
-dependencies. Versions were cross-checked against the local `0.1.17` distribution ZIP;
+dependencies. Versions were cross-checked against the local `0.1.18` distribution ZIP;
 that artifact is inventory evidence, not verification of a newly built or signed release.
 
 ## Bundled JVM Libraries
@@ -54,6 +54,37 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Ported Source
+
+`instrumentation.global.js` in the main plugin JAR is ported from the debugger instrumentation of the
+[Effect VS Code extension](https://github.com/Effect-TS/vscode-extension), which is MIT licensed:
+
+```text
+MIT License
+
+Copyright (c) 2020-present The Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The bundled `@effect/tsgo` configuration schema keeps its own license file next to it, in `schemas/LICENSE`.
 
 ## Downloaded Binary Packages
 

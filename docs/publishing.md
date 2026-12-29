@@ -1,6 +1,6 @@
 # Publishing
 
-This guide tracks the release path for the official JetBrains Marketplace listing.
+This guide tracks the release path for the JetBrains Marketplace listing.
 
 ## Release Posture
 
@@ -11,26 +11,35 @@ This guide tracks the release path for the official JetBrains Marketplace listin
   (`263.9005.84`, 2026.3.2).
 - License: MIT.
 - Binary default: `MANUAL`; managed npm downloads are available only after user configuration.
-- Branding: use the Effect name and mark only after Effect maintainer approval.
+- Vendor: Beep Effect, set in `build.gradle.kts`. This is a community plugin, not an official Effect one.
+- Names: "Effect TSGO" and "Beep Effect" both contain the Effect name. JetBrains requires permission for
+  third-party names, so do not upload before the Effect team has agreed (see [the message](#message-to-the-effect-team)).
 
 ## Owner Setup
 
 The first Marketplace upload must be done manually from the JetBrains Marketplace UI. Automated Gradle
 publishing works only after the plugin exists in Marketplace.
 
-Before upload:
+1. Get the Effect team's answer and link it in issue #24.
+2. Sign in to JetBrains Marketplace, accept the Developer Agreement and create the Beep Effect vendor
+   profile with the name, email and website from `build.gradle.kts`.
+3. Declare the trader or non-trader status for the vendor profile.
+4. Build, sign and upload the first version by hand with the **Hidden** flag set. The flag can only be set
+   during this first upload, and showing the plugin later cannot be undone.
+5. Create a permanent token under **My Tokens** and save it as the `PUBLISH_TOKEN` Actions secret.
 
-1. Create or select the official Effect vendor profile in JetBrains Marketplace.
-2. Accept the JetBrains Marketplace Developer Agreement.
-3. Declare the required trader/non-trader status for the vendor profile.
-4. Generate a permanent Marketplace token and save it as `PUBLISH_TOKEN` in GitHub Actions secrets.
-5. Generate the plugin signing certificate/private key and save:
-   - `CERTIFICATE_CHAIN`
-   - `PRIVATE_KEY`
-   - `PRIVATE_KEY_PASSWORD`
-6. The repository lives at `beep-effect/effect-jetbrains-plugin` (transferred from the personal
-   `kriegcloud` account on 2026-12-21), and `pluginRepositoryUrl` points there. Update both together
-   if the repository moves again.
+`CERTIFICATE_CHAIN`, `PRIVATE_KEY` and `PRIVATE_KEY_PASSWORD` have been Actions secrets since 2026-12-29. The
+owner's password manager holds the originals. The self-signed certificate expires on 2036-12-26 and has the
+SHA-256 fingerprint
+`55:B7:CB:7B:D5:D1:05:BC:0F:3C:43:FD:93:98:23:44:86:9D:FA:F7:0B:28:17:5A:96:DD:6E:9E:5C:53:0E:87`.
+
+The repository lives at `beep-effect/effect-jetbrains-plugin` (transferred from the personal `kriegcloud`
+account on 2026-12-21), and `pluginRepositoryUrl` points there. Update both together if it moves again.
+
+After publishing, the release workflow opens a pull request that adds version links to `CHANGELOG.md`.
+GitHub Actions may not create pull requests in this organization, so that last step fails until the setting is
+changed. The published plugin is not affected, and the pushed `changelog-update-<version>` branch can be
+opened as a pull request by hand.
 
 ## Local Release Build
 
@@ -41,10 +50,11 @@ Do not upload an old ZIP from `build/distributions`. Always rebuild from the rel
 ./gradlew qodanaScan --no-configuration-cache --project-cache-dir="$(mktemp -d)"
 ```
 
-With signing secrets available in the environment:
+With signing secrets available in the environment (no daemon and no configuration cache, so that neither
+keeps the key):
 
 ```bash
-./gradlew signPlugin --no-daemon --stacktrace
+./gradlew signPlugin verifyPluginSignature --no-daemon --no-configuration-cache --stacktrace
 ```
 
 Upload the signed ZIP from `build/distributions` in the JetBrains Marketplace UI for the first hidden
@@ -56,24 +66,26 @@ release. Later releases can use the GitHub release workflow, which calls `./grad
 - Plugin ID: `dev.effect.jetbrains`
 - License: MIT
 - Privacy link: repository `PRIVACY.md`
-- Source link: official GitHub repository
-- Issue tracker: official GitHub issues
+- Source link: GitHub repository
+- Issue tracker: GitHub issues
 - Documentation: repository README and `docs/`
 - Tags: TypeScript, JavaScript, Effect, LSP, Dev Tools
-- Screenshots:
-  - Settings | Tools | Effect with `MANUAL` selected
-  - LSP widget running against a real `tsgo` binary
-  - Effect Dev Tools Clients/Metrics/Tracer tabs
-  - Debug tab in its honest best-effort state
+- Screenshots (1280 x 800, in [`docs/marketplace`](marketplace/)):
+  - `settings.png`: `Settings | Tools | Effect`
+  - `diagnostics.png`: Effect diagnostics from a real `@effect/tsgo` server
+  - `metrics.png` and `tracer.png`: Effect Dev Tools connected to a running program
 
-## Effect Discord Message
+## Message To The Effect Team
 
 ```text
-Hey Effect team! I have been building a JetBrains/WebStorm plugin for @effect/tsgo and Effect Dev Tools parity, inspired by the existing VS Code and Zed extensions.
+Hey Effect team! I've built a JetBrains/WebStorm plugin for @effect/tsgo and Effect Dev Tools, inspired by your VS Code and Zed extensions: https://github.com/beep-effect/effect-jetbrains-plugin
 
-The goal is to publish it on the JetBrains Plugin Marketplace as a free MIT-licensed plugin. It currently targets WebStorm 2026.2 and 2026.3 (platform builds 262.*–263.*), starts with manual @effect/tsgo binary configuration by default, and keeps managed npm downloads opt-in.
+I'd like to publish it on the JetBrains Marketplace as a free, MIT-licensed community plugin. JetBrains asks for permission to use other projects' names, so two questions:
 
-Before I use the Effect name/logo or publish anything public, I wanted to ask if this is okay with the team. I am also happy to transfer the GitHub repo, Marketplace ownership, or both to the Effect org whenever you feel ready. I can keep the first Marketplace upload hidden while review and ownership details get sorted.
+1. Is it OK to call the plugin "Effect TSGO"?
+2. Is it OK to publish it under the vendor name "Beep Effect"?
+
+The description says that it's a community plugin and that you don't publish or support it. Its logo is my own and not your mark. If you'd prefer other names, I'll change them before anything goes public. And if you ever want an official JetBrains plugin, I'm happy to talk about handing this one over.
 ```
 
 ## Official References
