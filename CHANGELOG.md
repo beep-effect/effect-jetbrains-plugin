@@ -4,6 +4,7 @@
 
 - The plugin's vendor is now Beep Effect, and the description says that it is a community plugin that the Effect team does not publish or support.
 - The third-party notices now include the MIT notice of the Effect VS Code extension, from which the debugger instrumentation is ported.
+- Redrew the plugin logo so that its letter reads as an E instead of an F.
 - Fixed the Clients tab squeezing its details into a column one letter wide while the runtime server was stopped.
 - Fixed grey boxes behind the rows of the Metrics, Tracer and Debug trees.
 - Span details no longer list the trace ID, sampling and status twice.
