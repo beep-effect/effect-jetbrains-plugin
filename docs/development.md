@@ -64,7 +64,7 @@ node scripts/verify-real-tsgo-lsp.mjs --binary /path/to/native/tsc --only fix-al
 
 The verifier copies its fixtures to temporary directories and installs the validated
 `typescript@7.1.2` package (`gitHead` `715a8bf8d11b6ffac48be74167ea8caefa09e7a7`) plus
-`effect@4.2.1`. The recorded published native target is `@effect/tsgo@0.79.0`. It does not
+`effect@4.2.2`. The recorded published native target is `@effect/tsgo@0.80.0`. It does not
 install `@effect/language-service`: that string is the `compilerOptions.plugins[].name` consumed by
 the language service already compiled into `@effect/tsgo`.
 
@@ -91,32 +91,34 @@ The 0.67.4 cases apply `Replace with Effect.as` (`mapConstToAs`) and
 `Replace with Effect.flatten` (`flatMapIdentityToFlatten`). The 0.74.3 cases apply
 `Replace with Effect.zipWith` (`flatMapMapToZipWith`) and expect `onExitFailureToOnError` with
 suppression actions only. The rule-name snapshot at
-`src/test/testData/tsgo/rule-names-0.79.0.json` comes from release tag `925aef92`; a Kotlin test checks
+`src/test/testData/tsgo/rule-names-0.80.0.json` comes from release tag `937ce624`; a Kotlin test checks
 completion against all 160 names. The 0.78.0 probes apply `Tool.EmptyParams`, check a
 `${configDir}` override for `noStaticLayerOnService`, and verify that only the explicitly
 typed empty-array fallback converts to a pipe. The 0.79.0 probes apply `Replace with
 Option.getOrNull` (`optionMatchToCombinator`) and `Replace with Option.isSome`
-(`optionMatchBooleanToPredicate`). All five lanes also pass against the retained TypeScript 7.0.2
-compiler, the packaged beta compiler, and tsrs with workspace TypeScript 7.1.2 and Effect 4.2.1. tsrs can be tried through `MANUAL` mode; managed selection remains unchanged.
+(`optionMatchBooleanToPredicate`). The 0.80.0 probe converts an
+`Array.flatMap` call to a pipe and expects no report where the pipe would lose a non-empty type.
+All five lanes also pass against the retained TypeScript 7.0.2 compiler, the packaged beta, rc and
+next compilers, and tsrs with workspace TypeScript 7.1.2 and Effect 4.2.2. tsrs can be tried through `MANUAL` mode; managed selection remains unchanged.
 
 The runtime companion probe exercises the plugin's actual injected instrumentation:
 
 ```bash
 node scripts/verify-instrumentation.mjs
-node scripts/verify-instrumentation.mjs --effect 4.2.1
+node scripts/verify-instrumentation.mjs --effect 4.2.2
 ```
 
-By default it installs exact Effect `4.0.0-rc.112`, `4.0.0-rc.115`, `4.0.1`, `4.0.5`, `4.1.2`, `4.2.0`, and `4.2.1` in separate temporary
+By default it installs exact Effect `4.0.0-rc.112`, `4.0.0-rc.115`, `4.0.1`, `4.0.5`, `4.1.2`, `4.2.0`, `4.2.1`, and `4.2.2` in separate temporary
 workspaces copied from [`smoke-app`](../src/test/testData/fixtures/runtime/smoke-app/). It checks
 inner-to-outer span stacks, source locations, pause-on-defect reveal state, current/alive fibers,
 and interruption. Structural controls exercise legacy v3/older-v4 fields and cache precedence;
-the real rc.115, 4.0.1, 4.0.5, 4.1.2, 4.2.0, and 4.2.1 negative controls prove the removed fields are absent. The fixture imports
+the real rc.115, 4.0.1, 4.0.5, 4.1.2, 4.2.0, 4.2.1, and 4.2.2 negative controls prove the removed fields are absent. The fixture imports
 DevTools from `effect/devtools`; for releases that predate that path (before rc.118) the verifier
 rewrites its temporary copy to `effect/unstable/devtools`. The `--effect` option takes
 a comma-separated list of exact versions. Network access to npm is required; Node 22+ supplies the
 global WebSocket used by the runtime fixture.
 
-The same fixture app pins `effect@4.2.1` and `typescript@7.1.2` for manual smoke, with
+The same fixture app pins `effect@4.2.2` and `typescript@7.1.2` for manual smoke, with
 `index.mjs` (DevTools client, nested spans, metrics, periodic failures, defect loop, and an
 interruptible `Effect.never` fiber), `example.ts`, and
 [`SMOKE_CHECKLIST.md`](../src/test/testData/fixtures/runtime/smoke-app/SMOKE_CHECKLIST.md). To run it:
@@ -183,7 +185,7 @@ up a genuine implementation bug that should be corrected separately.
 
 ## External `@effect/tsgo` Canary
 
-The plugin's managed `LATEST` and `PINNED` modes resolve published npm builds. To exercise unpublished
+The plugin's managed `WORKSPACE`, `LATEST` and `PINNED` modes resolve published npm builds. To exercise unpublished
 server patches, clone `Effect-TS/tsgo` outside this repository, build it there, and point
 `MANUAL` binary mode at the generated executable:
 
@@ -225,7 +227,7 @@ Run the published diagnostics CLI fixture check with Node 22+ and network access
 node scripts/verify-tsgo-diagnostics-cli.mjs
 ```
 
-The script installs exact `@effect/tsgo@0.79.0`, `typescript@7.1.2`, and `effect@4.2.1`
+The script installs exact `@effect/tsgo@0.80.0`, `typescript@7.1.2`, and `effect@4.2.2`
 pins in a temporary workspace, copies all five LSP fixtures, and checks JSON diagnostics against
 their known rule counts. It verifies directive suppression and the one-line `schemaSync` opt-in,
 then compares every fixture's diagnostic occurrences with a fresh LSP diagnostic pull using

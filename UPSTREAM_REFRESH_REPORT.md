@@ -1,131 +1,112 @@
-# Upstream refresh — 2026-12-21
+# Upstream refresh — 2026-12-28
 
-Based on main at `819a1bc2` after PR #83. This refresh carries the unpublished 2026-12-15 work
-(tsgo 0.78.0, Effect 4.2.1, WebStorm 2026.2.6/2026.3.1) forward and moves it to the targets
-recorded at the 2026-12-21 kickoff. The [reference inventory](docs/reference-sources.md) records the
-full detached source pins. Counts compare main's pins to those commits.
+Based on main at `53c2134f` after PR #86. The [reference inventory](docs/reference-sources.md) records
+the full detached source pins. Counts compare main's pins to those commits.
 
 | Reference | Main pin | Current | Commits | Changed paths | Decision |
 | --- | --- | --- | ---: | ---: | --- |
-| Effect tsgo | 5b64c147 | 925aef92 (`@effect/tsgo@0.79.0`) | 38 | 970 | Update schema, completion, probes, tsrs discovery and resolver tests |
-| Effect v4 | 61f5f286 | aa180fa0 (main; npm `latest` is 4.2.1) | 254 | 932 | Validate runtime keys and wire behavior against published 4.2.1 |
+| Effect tsgo | 925aef92 | 937ce624 (`@effect/tsgo@0.80.0`) | 4 | 67 | Update schema, rule snapshot and probes |
+| Effect v4 | aa180fa0 | 7c014315 (main; npm `latest` is 4.2.2) | 186 | 1049 | Validate runtime keys and wire behavior against published 4.2.2 |
 | VS Code extension | 64631d41 | 64631d41 | 0 | 0 | No debugger or instrumentation change |
 | Zed extension | 0c4f302c | 0c4f302c | 0 | 0 | No launcher change |
 | Language service | cb91d700 | cb91d700 | 0 | 0 | No historical schema change |
 | IntelliJ template | a283cf8f | a283cf8f | 0 | 0 | No scaffolding change |
 
-Kickoff targets: `@effect/tsgo` `latest` 0.79.0 (tag `925aef92`, published 2026-12-19), `effect`
-`latest` 4.2.1 (tag `97bb35b0`), `typescript` `latest` 7.1.2 (git head `715a8bf8`), WebStorm
-2026.2.7 (`262.13339.20`) and 2026.3.2 (`263.9005.87`), IntelliJ IDEA Ultimate 2026.3.2
-(`263.9005.84`).
+Kickoff targets: `@effect/tsgo` `latest` 0.80.0 (tag `937ce624`, published 2026-12-24), `effect` `latest`
+4.2.2 (tag `41ae3ce3`, published 2026-12-23), `typescript` `latest` 7.1.2, WebStorm 2026.2.7
+(`262.13339.20`) and 2026.3.2 (`263.9005.87`), IntelliJ IDEA Ultimate 2026.3.2 (`263.9005.84`).
+TypeScript and the JetBrains targets are the same as on 2026-12-21.
+
+## Plugin changes
+
+- **New `WORKSPACE` binary mode.** `PINNED` keeps the version it was given, so the IDE falls
+  behind when the workspace upgrades. In one real project it still ran 0.74.1 with 0.80.0 installed. `WORKSPACE` reads the
+  exact version from `node_modules` or `package.json` on every server start and then uses the existing
+  managed download, integrity check and TypeScript git-head match. It does not run anything from
+  `node_modules`: package managers lay that directory out differently, `effect-tsgo patch` rewrites
+  files in it, and on Windows a running executable would block the next install. Without a version it
+  fails before any network request. The default stays `MANUAL`.
+- **Version hint on the settings page.** It names the version `WORKSPACE` found, or says that the
+  `PINNED` version is not one the workspace uses.
+- **Settings page width.** Three things made the page wider than the dialog: long paths in the status line
+  and the version picker, comments below second-column fields, and Swing separators, which report their
+  current width as their minimum, so the page never got narrower after it had been wide. In the real
+  2026.3 theme the page now asks for 531 px in `WORKSPACE` mode. A test lays the page out at 1200 px,
+  requires its width to go back afterwards, compares a short path with a 440-character one, and checks
+  that the comment does not start in the second column. It fails without the separator fix or with a
+  second-column comment.
+- **Picked packages.** `Select Pinned Package…` added its package to the detected versions, which the new
+  hint would have reported as the workspace version. Review on PR #87 found this; they are now separate.
 
 ## Compiler and runtime
 
-### tsgo 0.78.0 → 0.79.0
+### tsgo 0.79.0 → 0.80.0
 
-- **Stable TypeScript moved to 7.1.2.** `lib/upstream.json` stays schema 5. The `latest` tag is now
-  TypeScript 7.1.2, shipped only as `lib/tsc`. Upstream keeps the newest release of the previous
-  minor line next to it (tsgo #1220), so TypeScript 7.0.2 stays as an untagged component under
-  `artifacts/typescript/7.0.2/`. Managed selection already treats untagged components as
-  candidates and matches exact git heads, so workspaces on either stable minor resolve without a
-  resolver change. Two regression tests now model that package shape. All seven platform tarballs
-  carry identical TypeScript metadata. Linux ARM still ships no tsrs or tsgolint.
-- **tsrs 7.1.0** is the new `latest` and targets TypeScript 7.1.2. tsrs 7.1.0-rc.5 targets 7.1.1-rc.
-  The plugin's version ordering already puts a release after its prereleases, and it reads the
-  ported TypeScript version from `components.tsrs`.
-- **Two new default suggestions with rewrites**, bringing completion to 160 rule names:
-  `optionMatchToCombinator` (`Option.getOrNull`, `getOrUndefined`, `getOrElse`, `toArray`) and
-  `optionMatchBooleanToPredicate` (`Option.isSome`, `isNone`, `exists`). The bundled schema is the
-  unmodified 0.79.0 `schema.json`. Its Effect fragment only adds those two rules. The tsconfig part
-  was regenerated upstream and no longer carries `x-intellij-html-description`.
-- **`missingPipeableSignature` no longer flags `effect/ui` components** (tsgo #1232). A probe
-  workspace gets TS377101 on an exported `Html.component(...).make(...)` from the 0.78.0 `lib/tsc`
-  and not from 0.79.0. Both still report a locally declared two-parameter arrow function. The
-  plugin only displays server output, so nothing changes in the plugin.
-- Other server fixes (`missedPipeableOpportunity` argument order, `allOfMapToForEach` after a bare
-  pipe step, versioned tsrs outside the npm package) live in the server. Oxlint 1.98.0,
-  tsgolint 7.1.2000 and the Vite+ 1.11.x profiles remain upstream responsibilities.
+- `schema.json` and the 160 rule names are identical. The bundled schema only moves its version.
+- `lib/upstream.json` is identical on all seven platform tarballs. TypeScript, tsrs and tsgolint builds are
+  the same as in 0.79.0; Oxlint 1.99.0 replaces 1.97.0. Linux ARM still ships no tsrs or tsgolint.
+  Managed selection needs no change.
+- The server recognizes functions whose pipeable form is generic over the container, such as
+  `Array.flatMap` and `Chunk.map`, as pipe steps (tsgo #1235). `missedPipeableOpportunity` therefore reports
+  more nested calls, and `missingPipeableSignature` accepts such overloads. Both rules are off by
+  default. The plugin displays and applies what the server sends, so it needs no change.
+- Upstream `main` is four commits ahead at `5fa15bcd` (0.80.1, not on npm at the check): an
+  `unnecessaryTypeofType` false positive (#1242), the setup command's tsconfig picker (#1241) and an
+  upstream bump.
 
-### Carried from the 2026-12-15 work (tsgo 0.76.0 → 0.78.0)
+### Effect 4.2.1 → 4.2.2
 
-The npm schema added two rules (158). The server owns the fixes for incremental diagnostics,
-configuration directory substitution, process.env writes, constant zipWith operands and pipe
-inference. Rollback protection stays in place for older servers and other unsafe edits. Layer graphs still
-use encoded hover links. Compiler discovery reads the tsrs → TypeScript mapping from the manifest.
-
-### Effect
-
-Effect 4.2.1 resolves to `97bb35b0` and is still npm `latest`. The source pin follows main to
-`aa180fa0`. Path-scoped across `1d63cd58..aa180fa0`, `devtools/`, `Metric.ts`, `Fiber.ts`,
-`Context.ts`, `internal/core.ts` and `internal/context.ts` are unchanged. `Tracer.ts` adds
-`Tracer.ignoreError`, which only affects the OTLP and OpenTelemetry exporters. `internal/effect.ts`
-gives fibers identity equality. Neither is released yet, and neither changes the DevTools protocol or the
-private keys the instrumentation reads. The injected runtime probe passes on 4.0.0-rc.112,
-4.0.0-rc.115, 4.0.1, 4.0.5, 4.1.2, 4.2.0 and 4.2.1.
+Between the two source pins `devtools/`, `Metric.ts`, `Fiber.ts`, `internal/core.ts`, `internal/context.ts`
+and `internal/tracer.ts` are unchanged. `Context.ts`, `Tracer.ts` and `internal/effect.ts` changed.
+The fiber cache and context fields that the instrumentation reads are still there. `Tracer.ignoreError`,
+which the previous report listed as unreleased on main, moved to upstream's `v4/next-minor` branch. The
+injected runtime probe passes on 4.0.0-rc.112, 4.0.0-rc.115, 4.0.1, 4.0.5, 4.1.2, 4.2.0, 4.2.1 and 4.2.2.
 
 ## Build targets
 
-WebStorm 2026.2.7 (`262.13339.20`) is the compile target. WebStorm 2026.3.2 (`263.9005.87`) and
-IntelliJ IDEA Ultimate 2026.3.2 (`263.9005.84`) are the verifier targets. Gradle 9.9.4 matches the
-wrapper. Jackson Databind 2.23.1 came in with PR #83. Kotlin 2.5.0 targets API and language level
-2.4 for the 262 runtime.
-
-## Repository transfer (#25)
-
-The repository moved from `kriegcloud` to `beep-effect` on 2026-12-21, before this PR was opened,
-while no PRs were open and main's required checks were green. Evidence:
-
-- `beep-effect/effect-jetbrains-plugin` keeps repository ID `1187543628` and main
-  `819a1bc26e57d68bf6ed25f37a1fc95283efd4cd`. The old URL redirects.
-- Ruleset `main-protection` (`19696424`) still requires `Build Plugin`, `Test (ubuntu-latest)`,
-  `Test (macos-latest)`, `Test (windows-latest)` and `Verify Plugin`. The transfer dropped its
-  repository-admin bypass actor, which was restored to match the pre-transfer baseline.
-- Merge settings, Actions policy (all actions, no SHA pinning, read-only default token), secret
-  scanning and push protection match the baseline. Actions secrets, Dependabot secrets,
-  environments and webhooks were empty before and after. `beep-effect` has no organization
-  rulesets. CodeRabbit and Greptile are installed for all of its repositories.
-- `pluginRepositoryUrl` and `docs/publishing.md` name the new home. Marketplace vendor setup (#24)
-  is unchanged and still deferred.
-
-The Build workflow's non-required `Release Draft` job has failed on every main push since
-2026-12-05. The 0.1.15 draft is bound to `b52857bd`, and `release-assets.py` deliberately refuses
-to rebind an untagged draft to a newer commit. It is not a transfer effect and clears when
-0.1.16 lands on main.
+No newer WebStorm or IntelliJ IDEA release than on 2026-12-21, so the compile and verifier targets
+stay. Java-WebSocket 1.6.1 came in with PR #86.
 
 ## Real-binary evidence
 
 Manual editor and debugger checks remain separate. Use the
 [smoke checklist](src/test/testData/fixtures/runtime/smoke-app/SMOKE_CHECKLIST.md).
 
-All five LSP lanes passed with workspace `typescript@7.1.2` and `effect@4.2.1` against every Linux
-x64 executable in `@effect/tsgo-linux-x64@0.79.0`: `lib/tsc` (7.1.2), the retained 7.0.2, 7.1.0-beta,
-7.1.1-rc and 7.2.0-dev.20261217.1 compilers, and tsrs 7.1.0 and 7.1.0-rc.5. Before any fixture
-change, the existing lanes also passed unchanged against `lib/tsc` and the retained 7.0.2 compiler.
-The new probes apply `Replace with Option.getOrNull` and `Replace with Option.isSome` and prove
-neither changes the baseline errors. The stable CLI and LSP agreed on 66 diagnostic occurrences
-across five workspaces. Initialize still advertises no `executeCommandProvider`. Healthy completion
-returned 44 items. The smoke app type-checks with the 0.79.0 `lib/tsc` and reports the expected
-warnings and both new suggestions, with no TypeScript errors.
+All five LSP lanes passed with workspace `typescript@7.1.2` and `effect@4.2.2` against every Linux x64
+compiler in `@effect/tsgo-linux-x64@0.80.0`: `lib/tsc` (7.1.2), 7.0.2, 7.1.0-beta, 7.1.1-rc,
+7.2.0-dev.20261217.1, and tsrs 7.1.0 and 7.1.0-rc.5. The existing lanes also passed against `lib/tsc`
+before any fixture change. The new fixture case applies the pipe rewrite to an `Array.flatMap` call
+without new errors and expects no report on a call whose pipe form would lose its non-empty type. The
+same case fails against the 0.79.0 `lib/tsc`. The stable CLI and LSP agreed on 67 diagnostic
+occurrences across five workspaces.
 
 ## Local verification
 
 | Local command or check | Exit | Evidence |
 | --- | ---: | --- |
-| `./gradlew clean check buildPlugin verifyPlugin testIdeVerifierWebStorm` at `721c73bb` | 0 | 289 tests on 262, 149 on 263, all three verifier targets Compatible |
-| `./gradlew qodanaScan` from a clean worktree with a separate project cache | 0 | 0 problems after fixing one `CanBeParameter` finding; Gradle import log 28,609,097 bytes |
+| `./gradlew clean check buildPlugin` at `95c291fe` | 0 | 295 tests on 262 |
+| `./gradlew testIdeVerifierWebStorm` | 0 | 176 tests on 263, now including the settings tests |
+| `./gradlew verifyPlugin` | 0 | All three verifier targets Compatible |
+| `./gradlew qodanaScan` from a clean worktree with a separate project cache | 0 | 0 problems; Gradle import log 28,454,427 bytes |
 | Node LSP matrix, diagnostics CLI, parity tests and instrumentation | 0 | All executables and runtime versions above passed |
-| `timeout 150s ./gradlew runIde` / `runIdeVerifierWebStorm` | 0 / 124 | Both loaded Effect TSGO 0.1.16; no SEVERE stack contains a plugin frame |
 | `unzip -tq` on the ZIP and its 11 nested JARs | 0 | No archive errors |
 
-The 262 boot's SEVERE entries are platform `LoadingState` and shutdown noise. The 263 boot's are
-indexing errors in another project's `node_modules`, blamed on the bundled JavaScript plugin. Neither
-boot establishes interactive IDE parity.
+### Sandbox IDE run
+
+WebStorm 2026.3.2 and 2026.2.7 ran in sandboxes on a virtual display with the smoke app, `@effect/tsgo@0.80.0`
+installed, `WORKSPACE` mode, and a leftover `pinnedVersion` of 0.74.1. Both downloaded and started the
+managed 0.80.0 server. The 2026.3.2 editor showed its Effect diagnostics. The settings page was opened in both. In 2026.3.2
+`PINNED` with 0.74.1 showed the workspace version hint, `Select Pinned Package…` was fully visible, and
+expanding the advanced language-server section did not widen the page. No SEVERE log entry in either IDE contains a plugin
+frame. The 2026.2.7 run came before the comments were wrapped at 60 characters, and both runs came
+before the picked-package fix. The runs were ended by closing the IDE, not by a timeout. They do not
+replace the smoke checklist: quick fixes, the Layer graph, Dev Tools and the paused debugger were not exercised.
 
 ### Distribution receipt
 
-The local build at `721c73bb` is `build/distributions/effect-jetbrains-plugin-0.1.16.zip` relative to
-the repository root: 5,519,878 bytes, SHA-256
-`a94a7a13c11f4345c7cde4d72dcd8e50428e9b230ea80a4e04618879ccc3e2c9`. The descriptor declares
-`dev.effect.jetbrains` 0.1.16 for builds 262 through 263.*, and the bundled schema matches the
-published 0.79.0 file. The unsigned build was installed with `scripts/install-local-webstorm-plugin.sh`
-into the closed WebStorm 2026.3 profile and awaits the interactive smoke checklist.
+The local build at `95c291fe` is `build/distributions/effect-jetbrains-plugin-0.1.17.zip` relative to the
+repository root: 5,530,706 bytes, SHA-256
+`ebe59d4b84cd414ff7fcb00779b0c5b7169910f26c4df523689b3ccf1fca3c16`. The descriptor declares
+`dev.effect.jetbrains` 0.1.17 for builds 262 through 263.*, and the bundled schema matches the published
+0.80.0 file. The build is installed in the local
+WebStorm 2026.3, and the installed files match the ZIP. The manual smoke checklist has not been run yet.

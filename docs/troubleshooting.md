@@ -49,7 +49,9 @@ installed ZIP predates the current compatibility range: rebuild from a checkout 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | Widget says `Not Configured` or manual mode will not apply | The default `MANUAL` mode has no valid executable path yet | Provide a valid Effect-patched native `tsc` or legacy `tsgo` path, or explicitly switch to a managed mode |
-| Widget stays on `Resolving Binary` or moves to `Error` in `LATEST` or `PINNED` mode | The plugin cannot reach npm, the version is wrong, the npm integrity check failed, or your platform is unsupported by the published package | Recheck connectivity and the configured version, then restart the server |
+| Widget stays on `Resolving Binary` or moves to `Error` in a managed mode | The plugin cannot reach npm, the version is wrong, the npm integrity check failed, or your platform is unsupported by the published package | Recheck connectivity and the configured version, then restart the server |
+| `WORKSPACE` mode reports that it found no `@effect/tsgo` package | Dependencies are not installed, or `package.json` has only a version range | Install the workspace dependencies, or use `LATEST` or `PINNED` |
+| Diagnostics in the IDE differ from the project's CLI after an upgrade | `PINNED` still runs the old version | Choose `WORKSPACE`, or update the pinned version |
 | Managed mode reports that no compatible binary matches the workspace | The workspace has no native TypeScript package metadata, or its TypeScript `gitHead` matches none of the packaged TypeScript builds (`lib/tsc` for `latest` and `artifacts/typescript/<version>/tsc` for the others since 0.32.0, `lib/tsc`/`lib/tsc-next` before that) | Install a supported `typescript >= 7`, `@typescript/native`, alias, or legacy native-preview version that matches the selected `@effect/tsgo` release; do not force an arbitrary binary |
 | Manual mode will not apply | The path is blank, invalid, missing, not a file, or not executable | Provide a valid executable Effect-patched native `tsc` or legacy `tsgo` path |
 | Widget reaches `Restart Required` | LSP-relevant settings changed | Use the widget restart action after applying settings |
@@ -77,6 +79,13 @@ not repair this IDE-library mismatch. EAP verifier pins must track the newest bu
 libraries can change within the same platform line.
 
 ## Binary Mode Checks
+
+### `WORKSPACE`
+
+- Requires an installed `@effect/tsgo` package or an exact version in `package.json`
+- Looks the version up on every server start
+- Requires network access to npm the first time a version is used
+- Validates npm tarball integrity before extraction
 
 ### `LATEST`
 

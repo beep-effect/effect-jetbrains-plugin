@@ -14,9 +14,9 @@ import org.junit.Test
 class EffectDiagnosticDirectiveCompletionTest {
     @Test
     fun ruleNamesMatchPublishedTsgo0780Snapshot() {
-        // Generated from @effect/tsgo@0.79.0 schema.json and checked against upstream metadata (925aef92).
+        // Generated from @effect/tsgo@0.80.0 schema.json and checked against upstream metadata (937ce624).
         val snapshot = EffectJson.mapper.readTree(
-            Files.readString(Path.of("src", "test", "testData", "tsgo", "rule-names-0.79.0.json")),
+            Files.readString(Path.of("src", "test", "testData", "tsgo", "rule-names-0.80.0.json")),
         ).map { it.asText() }
         val actual = EffectDiagnosticDirectiveCompletionContributor.RULE_NAMES
         assertEquals(160, snapshot.size)

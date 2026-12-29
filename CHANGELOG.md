@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.17]
+
+- Added a `WORKSPACE` binary mode. It runs the exact `@effect/tsgo` version the project depends on and looks it up again on every server start, so after a dependency upgrade a restart of the Effect server is enough. `PINNED` keeps the version it was given, which left the IDE on an old server whenever the workspace moved on. Like `LATEST` and `PINNED`, the new mode downloads the platform package from npm into the managed cache. It fails with a message, and without a download, when the workspace has no installed package and no exact version in `package.json`. The default stays `MANUAL`, and existing settings are unchanged.
+- `Settings | Tools | Effect` now names the version `WORKSPACE` will run, and in `PINNED` mode says when the pinned version is not one the workspace uses.
+- Fixed the Effect settings page being wider than the Settings dialog, which pushed `Select Pinned Package…` out of view. Long paths no longer widen it: the version picker shows locations relative to the project, and long status lines are cut off at the page edge with the full text in a tooltip. The page also gets narrower again when the dialog does.
+- Refreshed to `@effect/tsgo@0.80.0` and `effect@4.2.2`. No rule was added or removed, and `schema.json` is identical to 0.79.0. Since 0.80.0 the server recognizes functions such as `Array.flatMap` and `Chunk.map` as pipe steps; a real-server case applies `missedPipeableOpportunity` to an `Array.flatMap` call and checks that a call whose pipe form would lose its non-empty type is left alone.
+- The debugger instrumentation passes on Effect 4.2.2 with no change.
+- Updated Java-WebSocket to 1.6.1.
+
 ## [0.1.16]
 
 - Updated schema and directive completion for `@effect/tsgo@0.79.0` (160 rules), including `noStaticLayerOnService`, `emptySchemaStructInTool`, `optionMatchToCombinator`, and `optionMatchBooleanToPredicate`.

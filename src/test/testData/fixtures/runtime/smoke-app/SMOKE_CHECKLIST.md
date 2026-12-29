@@ -4,7 +4,7 @@ Record the reviewed source commit, ZIP path and SHA-256, plugin version, IDE bui
 version, and each step's actual result. Automated instrumentation and sandbox boots do not
 replace this human paused-session/editor check.
 Use WebStorm 2026.3.2 build **263.9005.87**, Node **22+** (global WebSocket required), and this
-fixture with exact **effect 4.2.1** / **typescript 7.1.2**. Keep edits to quick-fix examples
+fixture with exact **effect 4.2.2** / **typescript 7.1.2**. Keep edits to quick-fix examples
 temporary so the original examples remain available for the next pass.
 
 1. **Install and enable (1 min).** Use a ZIP built from the reviewed release commit. Check its
@@ -14,7 +14,7 @@ temporary so the original examples remain available for the next pass.
    **Effect TSGO** with that same version, enabled. Open this `smoke-app` directory as a project.
 2. **Dependencies and LSP (2 min).** Run `npm install --no-package-lock` in this directory. Enable
    Effect integration in the project's Effect settings and choose the published **@effect/tsgo
-   0.79.0** binary (managed pinned 0.79.0 or the verified manual binary). Open `example.ts` and
+   0.80.0** binary (managed pinned 0.80.0 or the verified manual binary). Open `example.ts` and
    confirm the Effect status widget reports a running server. The `@effect/language-service`
    entry in tsconfig configures the service embedded in tsgo; no separate package is required.
 3. **New diagnostics and fixes (2 min).** Expect `obsoleteSchemaImport` on the old schema import,
@@ -39,7 +39,7 @@ temporary so the original examples remain available for the next pass.
 5. **Layer hover (1 min).** Hover `appLayer` and follow **Show full graph**. Expect a readable
    Mermaid graph connecting Client to Config. Record whether the IDE renders/opens it correctly.
 6. **DevTools connection and tracing (2 min).** Start the plugin's DevTools server on port **34437**
-   before starting `npm start`. Expect an Effect 4.2.1 client connection, repeated nested spans
+   before starting `npm start`. Expect an Effect 4.2.2 client connection, repeated nested spans
    `smoke.parent → smoke.child → smoke.work`, and an expected failure every fourth tick. The
    parent catches that typed failure and the next tick continues. Inspect span timing and details.
 7. **Metrics (1 min).** Wait at least one metrics polling interval (up to 10 seconds). Expect
