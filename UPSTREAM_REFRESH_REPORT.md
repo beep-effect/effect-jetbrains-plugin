@@ -31,8 +31,12 @@ TypeScript and the JetBrains targets are the same as on 2026-12-21.
 - **Settings page width.** Three things made the page wider than the dialog: long paths in the status line
   and the version picker, comments below second-column fields, and Swing separators, which report their
   current width as their minimum, so the page never got narrower after it had been wide. In the real
-  2026.3 theme the page now asks for 531 px in `WORKSPACE` mode. A test lays the page out at 1200 px
-  with a 440-character path and requires at most 560 px. It fails without the separator fix.
+  2026.3 theme the page now asks for 531 px in `WORKSPACE` mode. A test lays the page out at 1200 px,
+  requires its width to go back afterwards, compares a short path with a 440-character one, and checks
+  that the comment does not start in the second column. It fails without the separator fix or with a
+  second-column comment.
+- **Picked packages.** `Select Pinned Package…` added its package to the detected versions, which the new
+  hint would have reported as the workspace version. Review on PR #87 found this; they are now separate.
 
 ## Compiler and runtime
 
@@ -80,10 +84,10 @@ occurrences across five workspaces.
 
 | Local command or check | Exit | Evidence |
 | --- | ---: | --- |
-| `./gradlew clean check buildPlugin` at `dfab74af` | 0 | 294 tests on 262 |
-| `./gradlew testIdeVerifierWebStorm` | 0 | 175 tests on 263, now including the settings tests |
+| `./gradlew clean check buildPlugin` at `95c291fe` | 0 | 295 tests on 262 |
+| `./gradlew testIdeVerifierWebStorm` | 0 | 176 tests on 263, now including the settings tests |
 | `./gradlew verifyPlugin` | 0 | All three verifier targets Compatible |
-| `./gradlew qodanaScan` from a clean worktree with a separate project cache | 0 | 0 problems; Gradle import log 29,024,203 bytes |
+| `./gradlew qodanaScan` from a clean worktree with a separate project cache | 0 | 0 problems; Gradle import log 28,454,427 bytes |
 | Node LSP matrix, diagnostics CLI, parity tests and instrumentation | 0 | All executables and runtime versions above passed |
 | `unzip -tq` on the ZIP and its 11 nested JARs | 0 | No archive errors |
 
@@ -94,13 +98,14 @@ installed, `WORKSPACE` mode, and a leftover `pinnedVersion` of 0.74.1. Both down
 managed 0.80.0 server. The 2026.3.2 editor showed its Effect diagnostics. The settings page was opened in both. In 2026.3.2
 `PINNED` with 0.74.1 showed the workspace version hint, `Select Pinned Package…` was fully visible, and
 expanding the advanced language-server section did not widen the page. No SEVERE log entry in either IDE contains a plugin
-frame. The 2026.2.7 run came before the last change, which only wraps the page comments earlier. The runs were ended by closing the IDE, not by a timeout. They do not replace the smoke
-checklist: quick fixes, the Layer graph, Dev Tools and the paused debugger were not exercised.
+frame. The 2026.2.7 run came before the comments were wrapped at 60 characters, and both runs came
+before the picked-package fix. The runs were ended by closing the IDE, not by a timeout. They do not
+replace the smoke checklist: quick fixes, the Layer graph, Dev Tools and the paused debugger were not exercised.
 
 ### Distribution receipt
 
-The local build at `dfab74af` is `build/distributions/effect-jetbrains-plugin-0.1.17.zip` relative to the
-repository root: 5,530,739 bytes, SHA-256
-`c0dc7e8a5a73e5f9b4e67ca8cc51c36d5f4b30811f8fb999844d7be23d559f49`. The descriptor declares
+The local build at `95c291fe` is `build/distributions/effect-jetbrains-plugin-0.1.17.zip` relative to the
+repository root: 5,530,706 bytes, SHA-256
+`ebe59d4b84cd414ff7fcb00779b0c5b7169910f26c4df523689b3ccf1fca3c16`. The descriptor declares
 `dev.effect.jetbrains` 0.1.17 for builds 262 through 263.*, and the bundled schema matches the published
 0.80.0 file. The build was not installed into the local WebStorm, because the IDE was open.
