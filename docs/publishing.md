@@ -72,8 +72,8 @@ release. Later releases can use the GitHub release workflow, which calls `./grad
 - Tags: TypeScript, JavaScript, Effect, LSP, Dev Tools
 - Screenshots (1280 x 800, in [`docs/marketplace`](marketplace/)):
   - `settings.png`: `Settings | Tools | Effect`
-  - `diagnostics.png`: Effect diagnostics from a real `@effect/tsgo` server
-  - `metrics.png` and `tracer.png`: Effect Dev Tools connected to a running program
+  - `diagnostics.png`: an Effect quick fix with its preview, from a real `@effect/tsgo` server
+  - `metrics.png`, `tracer.png` and `tracer-web.png`: Effect Dev Tools connected to a running program
 
 ## Message To The Effect Team
 
